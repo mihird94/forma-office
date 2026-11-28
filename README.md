@@ -204,6 +204,7 @@ npm test -- --run                   # Vitest unit & format round-trip suite (20 
 node scripts/verify-indexer.mjs     # E2E indexer, OCR/vision retrieval, and 10-tool MCP verification
 node scripts/verify-index-watcher.mjs # E2E FSEvents watcher & LaunchAgent resilience tests
 node scripts/verify-lab-kernel.mjs  # Native Swift Python kernel lifecycle & interrupt tests
+node scripts/verify-web-assets.mjs  # Open-window asset stability across app updates
 node scripts/benchmark-forma-mcp.mjs # Live persistent MCP worker latency & cache reuse check
 ```
 
@@ -212,7 +213,7 @@ node scripts/benchmark-forma-mcp.mjs # Live persistent MCP worker latency & cach
 ## Project Layout
 
 - `src/` — React 18, TypeScript, Vite 6 frontend, document/sheet/slide/PDF/notebook/canvas codecs (`fflate`-powered `src/utils/fastZip.ts`), `HtmlReviewWorkspace.tsx`, TipTap extensions (`liveLatex.ts`), and IndexedDB storage (`src/storage/`)
-- `macos/` — Native arm64 Cocoa/`WKWebView` app host & `forma-preview://` handler (`FormaHost.swift`), Carbon/AppKit Spotlight launcher (`FormaSpotlight.swift`), persistent/CLI background indexer (`FormaIndexerCLI.swift`, `FormaIndexWatch.swift`), pre-index Swift Markdownifier, Vision OCR & static HTML parser (`FormaDocExtractors.swift`, `FormaHTMLExtractor.swift`), multimodal index, vector LRU cache budget & Unix-socket bridge (`FormaSemanticIndex.swift`, `FormaVectorCacheBudget.swift`, `FormaSocketHTTP.c`), Python kernel (`forma_kernel.py`), and app icon generator (`GenerateIcons.swift`)
+- `macos/` — Native arm64 Cocoa/`WKWebView` app host & `forma-preview://` handler (`FormaHost.swift`) with a per-process web-asset snapshot (`FormaWebAssetSnapshot.swift`) that keeps open windows consistent across app updates; Carbon/AppKit Spotlight launcher (`FormaSpotlight.swift`), persistent/CLI background indexer (`FormaIndexerCLI.swift`, `FormaIndexWatch.swift`), pre-index Swift Markdownifier, Vision OCR & static HTML parser (`FormaDocExtractors.swift`, `FormaHTMLExtractor.swift`), multimodal index, vector LRU cache budget & Unix-socket bridge (`FormaSemanticIndex.swift`, `FormaVectorCacheBudget.swift`, `FormaSocketHTTP.c`), Python kernel (`forma_kernel.py`), and app icon generator (`GenerateIcons.swift`)
 - `mcp/forma-mcp/` — 10-tool stdio MCP server (`index.mjs`), persistent NDJSON worker client (`indexerWorker.mjs`), and declarative `.fcanvas`/`.xlsx`/`.pptx`/`.docx` creators
 - `scripts/` — macOS app builder/installer (`build-macos-apps.sh`), model stager (`setup-embedded-models.sh`), LaunchAgent installers, and E2E verification harnesses
 - `docs/assets/` — Native macOS app icons and interface screenshots referenced in this README

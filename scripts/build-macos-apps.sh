@@ -25,7 +25,7 @@ INDEX_SOURCES=(
   "$ROOT_DIR/macos/FormaVectorCacheBudget.swift"
 )
 INDEX_LIBS=("$BUILD_DIR/FormaSocketHTTP.o" -framework Vision -framework PDFKit -framework CryptoKit -framework UniformTypeIdentifiers -framework Accelerate -lsqlite3 -lcurl)
-swiftc "${SWIFT_FLAGS[@]}" "$ROOT_DIR/macos/FormaHost.swift" "${INDEX_SOURCES[@]}" \
+swiftc "${SWIFT_FLAGS[@]}" "$ROOT_DIR/macos/FormaHost.swift" "$ROOT_DIR/macos/FormaWebAssetSnapshot.swift" "${INDEX_SOURCES[@]}" \
   "${INDEX_LIBS[@]}" -framework Cocoa -framework WebKit -o "$HOST_BIN"
 
 echo "==> Compiling and signing forma-indexer..."

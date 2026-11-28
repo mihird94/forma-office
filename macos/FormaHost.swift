@@ -168,7 +168,7 @@ private struct UncheckedSchemeTask: @unchecked Sendable {
 }
 
 final class BundledAssetSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked Sendable {
-    private let webRoot: URL
+    private static let bundleAssets = FormaWebAssetSnapshot(root: Bundle.main.resourceURL!.appendingPathComponent("web"))
     private let ioQueue = DispatchQueue(
         label: "com.formaoffice.scheme.io",
         qos: .userInitiated,
@@ -177,8 +177,11 @@ final class BundledAssetSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked 
     private let taskLock = NSLock()
     private var stoppedTasks = Set<ObjectIdentifier>()
 
-    init(webRoot: URL) {
-        self.webRoot = webRoot.resolvingSymlinksInPath().standardizedFileURL
+    override init() {
+        // Materialize the snapshot when the first window is created, before a
+        // later installation can replace the bundle underneath this process.
+        _ = Self.bundleAssets
+        super.init()
     }
 
     private func isStopped(_ id: ObjectIdentifier) -> Bool {
@@ -216,11 +219,7 @@ final class BundledAssetSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked 
             relativePath = "/index.html"
         }
         let cleanRel = relativePath.hasPrefix("/") ? String(relativePath.dropFirst()) : relativePath
-        let fileURL = webRoot.appendingPathComponent(cleanRel).resolvingSymlinksInPath().standardizedFileURL
-
-        guard fileURL.path.hasPrefix(webRoot.path + "/"),
-              (try? fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
-              let data = try? Data(contentsOf: fileURL) else {
+        guard let data = Self.bundleAssets.data(for: cleanRel) else {
             let response = HTTPURLResponse(
                 url: url,
                 statusCode: 404,
@@ -233,7 +232,7 @@ final class BundledAssetSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked 
             return
         }
 
-        let mime = Self.mimeType(for: fileURL.pathExtension.lowercased())
+        let mime = Self.mimeType(for: (cleanRel as NSString).pathExtension.lowercased())
         let response = HTTPURLResponse(
             url: url,
             statusCode: 200,
@@ -987,8 +986,7 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
         let contentController = WKUserContentController()
         config.userContentController = contentController
 
-        let webRoot = Bundle.main.resourceURL!.appendingPathComponent("web")
-        config.setURLSchemeHandler(BundledAssetSchemeHandler(webRoot: webRoot), forURLScheme: "forma")
+        config.setURLSchemeHandler(BundledAssetSchemeHandler(), forURLScheme: "forma")
         config.setURLSchemeHandler(HtmlPreviewSchemeHandler(), forURLScheme: "forma-preview")
 
         self.webView = WKWebView(frame: window.contentView!.bounds, configuration: config)
