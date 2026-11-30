@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlignCenter,
   AlignLeft,
@@ -7,10 +7,11 @@ import {
   ArrowUpAZ,
   BarChart3,
   Bold,
+  ChevronDown,
   Code2,
   Columns3,
   DollarSign,
-  Download,
+  Share2,
   FileText,
   Filter,
   Grid2x2,
@@ -19,7 +20,6 @@ import {
   Palette,
   Percent,
   Pin,
-  Plus,
   Redo2,
   Rows3,
   Strikethrough,
@@ -95,7 +95,29 @@ export const SheetsRibbon: React.FC<SheetsRibbonProps> = ({
   onImportFile,
   onExport,
 }) => {
-  const [openMenu, setOpenMenu] = useState<'textColor' | 'fillColor' | 'export' | null>(null);
+  const [openMenu, setOpenMenu] = useState<'textColor' | 'fillColor' | 'data' | 'share' | null>(null);
+
+  const openGroup = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const dismissOutside = (event: Event) => {
+      if (event.target instanceof Node && !openGroup.current?.contains(event.target)) setOpenMenu(null);
+    };
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('focusin', dismissOutside);
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside);
+      document.removeEventListener('focusin', dismissOutside);
+    };
+  }, [openMenu]);
+
+  const menuItem = 'w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-emerald-50 focus-visible:bg-emerald-50';
+  const runMenuAction = (action: () => void) => {
+    openGroup.current?.querySelector('button')?.focus();
+    setOpenMenu(null);
+    action();
+  };
 
   const btn = (active?: boolean) =>
     `p-1 rounded text-xs transition flex items-center gap-0.5 ${
@@ -105,7 +127,22 @@ export const SheetsRibbon: React.FC<SheetsRibbonProps> = ({
     }`;
 
   return (
-    <div className="bg-white border-b border-slate-200 px-2 py-1 flex flex-wrap items-center gap-0.5 shrink-0 select-none">
+    <div
+      role="group"
+      aria-label="Sheet tools"
+      onKeyDown={(event) => {
+        // Let buttons and selects handle keyboard navigation before the sheet grid.
+        if (['Tab', 'Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+          event.stopPropagation();
+        }
+        if (event.key === 'Escape' && openMenu) {
+          event.stopPropagation();
+          openGroup.current?.querySelector('button')?.focus();
+          setOpenMenu(null);
+        }
+      }}
+      className="bg-white border-b border-slate-200 px-2 py-1 flex flex-wrap items-center gap-0.5 shrink-0 select-none"
+    >
       {/* Undo / Redo */}
       <button
         disabled={!canUndo}
@@ -143,7 +180,7 @@ export const SheetsRibbon: React.FC<SheetsRibbonProps> = ({
         aria-label="Font Size"
         value={activeStyle.fontSize ?? 12}
         onChange={(e) => onStylePatch({ fontSize: Number(e.target.value) })}
-        className="h-7 w-14 px-1 text-xs bg-slate-50 border border-slate-200 rounded text-slate-700 focus:outline-none focus:border-emerald-500"
+        className="h-7 w-11 px-1 text-xs bg-slate-50 border border-slate-200 rounded text-slate-700 focus:outline-none focus:border-emerald-500"
       >
         {[10, 11, 12, 13, 14, 16, 18, 20, 24].map((sz) => (
           <option key={sz} value={sz}>
@@ -185,7 +222,7 @@ export const SheetsRibbon: React.FC<SheetsRibbonProps> = ({
       </button>
 
       {/* Text Color */}
-      <div className="relative">
+      <div className="relative" ref={openMenu === 'textColor' ? openGroup : null}>
         <button
           title="Text Color"
           onClick={() => setOpenMenu(openMenu === 'textColor' ? null : 'textColor')}
@@ -216,7 +253,7 @@ export const SheetsRibbon: React.FC<SheetsRibbonProps> = ({
       </div>
 
       {/* Fill Color */}
-      <div className="relative">
+      <div className="relative" ref={openMenu === 'fillColor' ? openGroup : null}>
         <button
           title="Fill Color"
           onClick={() => setOpenMenu(openMenu === 'fillColor' ? null : 'fillColor')}
@@ -307,14 +344,14 @@ export const SheetsRibbon: React.FC<SheetsRibbonProps> = ({
         aria-label="Number Format"
         value={activeStyle.numFmt ?? 'general'}
         onChange={(e) => onStylePatch({ numFmt: e.target.value as NumberFormatType })}
-        className="h-7 px-1.5 text-xs bg-slate-50 border border-slate-200 rounded text-slate-700 focus:outline-none focus:border-emerald-500"
+        className="h-7 w-28 px-1.5 text-xs bg-slate-50 border border-slate-200 rounded text-slate-700 focus:outline-none focus:border-emerald-500"
       >
         <option value="general">General</option>
-        <option value="number">Number (1,234.56)</option>
-        <option value="integer">Integer (1,235)</option>
-        <option value="currency">Currency ($)</option>
-        <option value="percent">Percent (%)</option>
-        <option value="date">Date (YYYY-MM-DD)</option>
+        <option value="number">Number</option>
+        <option value="integer">Integer</option>
+        <option value="currency">Currency</option>
+        <option value="percent">Percent</option>
+        <option value="date">Date</option>
         <option value="scientific">Scientific</option>
       </select>
       <button
@@ -334,42 +371,10 @@ export const SheetsRibbon: React.FC<SheetsRibbonProps> = ({
 
       <div className="h-5 w-px bg-slate-200 mx-1" />
 
-      {/* Structure & Data */}
-      <button title="Insert Row Above" onClick={onInsertRow} className={btn()}>
-        <Plus className="w-3 h-3" />
-        <Rows3 className="w-3.5 h-3.5" />
-      </button>
-      <button title="Delete Row" onClick={onDeleteRow} className={btn()}>
-        <Trash2 className="w-3 h-3 text-rose-500" />
-        <Rows3 className="w-3.5 h-3.5" />
-      </button>
-      <button title="Insert Column Left" onClick={onInsertCol} className={btn()}>
-        <Plus className="w-3 h-3" />
-        <Columns3 className="w-3.5 h-3.5" />
-      </button>
-      <button title="Delete Column" onClick={onDeleteCol} className={btn()}>
-        <Trash2 className="w-3 h-3 text-rose-500" />
-        <Columns3 className="w-3.5 h-3.5" />
-      </button>
-      <button title="Sort Selection A → Z" onClick={() => onSort('asc')} className={btn()}>
-        <ArrowUpAZ className="w-3.5 h-3.5" />
-      </button>
-      <button title="Sort Selection Z → A" onClick={() => onSort('desc')} className={btn()}>
-        <ArrowDownZA className="w-3.5 h-3.5" />
-      </button>
-      <button
-        title="Freeze / Unfreeze Top Row & First Column"
-        onClick={onToggleFreeze}
-        className={btn(hasFrozenHeader)}
-      >
-        <Pin className="w-3.5 h-3.5" />
-      </button>
-
-      <div className="h-5 w-px bg-slate-200 mx-1" />
-
-      {/* Data Analysis: Filter, Conditional Formatting, Pivot Table, Python Transform */}
       {onToggleFilter && (
         <button
+          aria-label="Filter"
+          aria-pressed={isFilterEnabled}
           title={isFilterEnabled ? 'Disable AutoFilter' : 'Enable AutoFilter on Selected Row'}
           onClick={onToggleFilter}
           className={`px-2 py-1 rounded-md text-xs font-medium transition flex items-center gap-1 ${
@@ -379,83 +384,83 @@ export const SheetsRibbon: React.FC<SheetsRibbonProps> = ({
           }`}
         >
           <Filter className="w-3.5 h-3.5" />
-          <span>Filter</span>
+          <span className="hidden min-[1200px]:inline">Filter</span>
         </button>
       )}
 
-      {onOpenCondFormat && (
+      <div className="relative" ref={openMenu === 'data' ? openGroup : null}>
         <button
-          title="Conditional Formatting Rules"
-          onClick={onOpenCondFormat}
-          className={`px-2 py-1 rounded-md text-xs font-medium transition flex items-center gap-1 ${
-            condFormatCount > 0
-              ? 'bg-amber-50 text-amber-800 hover:bg-amber-100'
-              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-          }`}
+          aria-expanded={openMenu === 'data'}
+          onClick={() => setOpenMenu(openMenu === 'data' ? null : 'data')}
+          className="h-7 px-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-1"
         >
-          <Palette className="w-3.5 h-3.5" />
-          <span>Cond. Format</span>
-          {condFormatCount > 0 && (
-            <span className="ml-0.5 px-1 py-0 text-[10px] rounded-full bg-amber-200 text-amber-900 font-semibold">
-              {condFormatCount}
-            </span>
-          )}
+          Data <ChevronDown className="w-3 h-3" />
         </button>
-      )}
+        {openMenu === 'data' && (
+          <div className="absolute left-0 min-[860px]:left-auto min-[860px]:right-0 top-full mt-1 z-40 w-56 rounded-lg border border-slate-200 bg-white py-1 shadow-lg text-xs text-slate-700">
+            <button className={menuItem} onClick={() => runMenuAction(() => onSort('asc'))}>
+              <ArrowUpAZ size={14} /> Sort selection A → Z
+            </button>
+            <button className={menuItem} onClick={() => runMenuAction(() => onSort('desc'))}>
+              <ArrowDownZA size={14} /> Sort selection Z → A
+            </button>
+            <button className={menuItem} onClick={() => runMenuAction(onToggleFreeze)}>
+              <Pin size={14} /> {hasFrozenHeader ? 'Unfreeze' : 'Freeze'} first row and column
+            </button>
+            {onOpenCondFormat && (
+              <button className={menuItem} onClick={() => runMenuAction(onOpenCondFormat)}>
+                <Palette size={14} /> Conditional formatting
+                {condFormatCount > 0 && <span className="ml-auto">{condFormatCount}</span>}
+              </button>
+            )}
+            {onOpenPivot && (
+              <button className={menuItem} onClick={() => runMenuAction(onOpenPivot)}>
+                <Table2 size={14} /> Pivot table
+              </button>
+            )}
+            {canRunPython && onOpenPythonTransform && (
+              <button className={menuItem} onClick={() => runMenuAction(onOpenPythonTransform)}>
+                <Code2 size={14} /> Python transform
+              </button>
+            )}
+            <div className="my-1 border-t border-slate-100" />
+            <button className={menuItem} onClick={() => runMenuAction(onInsertRow)}>
+              <Rows3 size={14} /> Insert row above
+            </button>
+            <button className={menuItem} onClick={() => runMenuAction(onInsertCol)}>
+              <Columns3 size={14} /> Insert column left
+            </button>
+            <button className={menuItem} onClick={() => runMenuAction(onDeleteRow)}>
+              <Trash2 size={14} className="text-rose-600" /> Delete row
+            </button>
+            <button className={menuItem} onClick={() => runMenuAction(onDeleteCol)}>
+              <Trash2 size={14} className="text-rose-600" /> Delete column
+            </button>
+          </div>
+        )}
+      </div>
 
-      {onOpenPivot && (
-        <button
-          title="Create Pivot Table from Selected or Used Range"
-          onClick={onOpenPivot}
-          className="px-2 py-1 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition flex items-center gap-1"
-        >
-          <Table2 className="w-3.5 h-3.5" />
-          <span>Pivot Table</span>
-        </button>
-      )}
-
-      {canRunPython && onOpenPythonTransform && (
-        <button
-          title="Run Quick Pandas Python Transform via Native Kernel"
-          onClick={onOpenPythonTransform}
-          className="px-2 py-1 rounded-md text-xs font-medium bg-violet-50 text-violet-700 hover:bg-violet-100 transition flex items-center gap-1"
-        >
-          <Code2 className="w-3.5 h-3.5" />
-          <span>Python</span>
-        </button>
-      )}
-
-      <div className="h-5 w-px bg-slate-200 mx-1" />
-
-      {/* Chart & Cross-App Docs Interop */}
       <button
+        aria-label="Chart"
         title="Insert Live Chart from Selected Range"
         onClick={onInsertChart}
         className="px-2 py-1 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition flex items-center gap-1"
       >
         <BarChart3 className="w-3.5 h-3.5" />
-        <span>Chart</span>
-      </button>
-
-      <button
-        title="Send Selected Table to Forma Docs"
-        onClick={onCopyToDocs}
-        className="px-2 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 transition flex items-center gap-1"
-      >
-        <FileText className="w-3.5 h-3.5" />
-        <span>To Docs</span>
+        <span className="hidden min-[1200px]:inline">Chart</span>
       </button>
 
       <div className="flex-1" />
 
       {/* Open / Export Open Formats */}
-      <label className="px-2.5 py-1 rounded-md text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5 transition">
+      <label title="Import workbook" className="px-2 py-1 rounded-md text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 focus-within:ring-2 focus-within:ring-emerald-500 cursor-pointer flex items-center gap-1.5 transition">
         <Upload className="w-3.5 h-3.5" />
-        <span>Import</span>
+        <span className="hidden min-[1200px]:inline">Import</span>
         <input
           type="file"
           accept=".xlsx,.ods,.csv,.tsv"
-          className="hidden"
+          aria-label="Import workbook"
+          className="sr-only"
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) onImportFile(file);
@@ -464,34 +469,35 @@ export const SheetsRibbon: React.FC<SheetsRibbonProps> = ({
         />
       </label>
 
-      <div className="relative">
+      <div className="relative" ref={openMenu === 'share' ? openGroup : null}>
         <button
-          onClick={() => setOpenMenu(openMenu === 'export' ? null : 'export')}
-          className="px-2.5 py-1 rounded-md text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 flex items-center gap-1.5 transition shadow-xs"
+          aria-expanded={openMenu === 'share'}
+          title="Share or export this workbook"
+          onClick={() => setOpenMenu(openMenu === 'share' ? null : 'share')}
+          className="px-2 py-1 rounded-md text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 flex items-center gap-1.5 transition shadow-xs"
         >
-          <Download className="w-3.5 h-3.5" />
-          <span>Export</span>
+          <Share2 className="w-3.5 h-3.5" />
+          <span>Share</span>
+          <ChevronDown className="w-3 h-3" />
         </button>
-        {openMenu === 'export' && (
-          <div className="absolute right-0 top-8 z-40 w-52 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 text-xs">
+        {openMenu === 'share' && (
+          <div className="absolute right-0 top-full mt-1 z-40 w-52 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 text-xs">
+            <button className={menuItem} onClick={() => runMenuAction(onCopyToDocs)}>
+              <FileText size={14} /> Send selection to Docs
+            </button>
+            <div className="my-1 border-t border-slate-100" />
             <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               Export As
             </div>
             <button
-              onClick={() => {
-                onExport('xlsx');
-                setOpenMenu(null);
-              }}
+              onClick={() => runMenuAction(() => onExport('xlsx'))}
               className="w-full text-left px-3 py-2 hover:bg-emerald-50 flex items-center justify-between"
             >
               <span className="font-medium text-slate-800">Excel Workbook</span>
               <span className="text-[10px] text-emerald-700 font-mono">.xlsx</span>
             </button>
             <button
-              onClick={() => {
-                onExport('ods');
-                setOpenMenu(null);
-              }}
+              onClick={() => runMenuAction(() => onExport('ods'))}
               className="w-full text-left px-3 py-2 hover:bg-emerald-50 flex items-center justify-between"
             >
               <span className="font-medium text-slate-800">OpenDocument Sheet</span>
@@ -499,20 +505,14 @@ export const SheetsRibbon: React.FC<SheetsRibbonProps> = ({
             </button>
             <div className="my-1 border-t border-slate-100" />
             <button
-              onClick={() => {
-                onExport('csv');
-                setOpenMenu(null);
-              }}
+              onClick={() => runMenuAction(() => onExport('csv'))}
               className="w-full text-left px-3 py-2 hover:bg-slate-50 flex items-center justify-between"
             >
               <span className="text-slate-700">CSV (Current Sheet)</span>
               <span className="text-[10px] text-slate-400 font-mono">.csv</span>
             </button>
             <button
-              onClick={() => {
-                onExport('tsv');
-                setOpenMenu(null);
-              }}
+              onClick={() => runMenuAction(() => onExport('tsv'))}
               className="w-full text-left px-3 py-2 hover:bg-slate-50 flex items-center justify-between"
             >
               <span className="text-slate-700">Tab-Separated</span>

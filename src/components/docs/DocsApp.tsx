@@ -363,6 +363,8 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
     () => doc.markdownSource ?? exportDocumentToMarkdown(doc)
   );
   const [headings, setHeadings] = useState<OutlineHeading[]>([]);
+  const headingsRef = useRef<OutlineHeading[]>([]);
+  const [activeHeadingId, setActiveHeadingId] = useState<string>();
   const [wordCount, setWordCount] = useState(0);
   const [charCount, setCharCount] = useState(0);
   const [readingTheme, setReadingTheme] = useState<ReadingTheme>(() => loadReadingTheme());
@@ -396,6 +398,13 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
   const metaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchActiveRef = useRef(false);
 
+  const updateActiveHeading = (position: number) => {
+    const outline = headingsRef.current;
+    let index = outline.length - 1;
+    while (index >= 0 && outline[index].pos > position) index--;
+    setActiveHeadingId(outline[index]?.id);
+  };
+
   const refreshDocMeta = (ed: NonNullable<ReturnType<typeof useEditor>>) => {
     const found: OutlineHeading[] = [];
     let idx = 0;
@@ -412,7 +421,9 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
         }
       }
     });
+    headingsRef.current = found;
     setHeadings(found);
+    updateActiveHeading(ed.state.selection.head);
     setWordCount(ed.storage.characterCount?.words?.() ?? 0);
     setCharCount(ed.storage.characterCount?.characters?.() ?? 0);
   };
@@ -531,7 +542,8 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
       refreshDocMeta(ed);
     },
     onSelectionUpdate: ({ editor: ed }) => {
-      const { from, to } = ed.state.selection;
+      const { from, to, head } = ed.state.selection;
+      updateActiveHeading(head);
       if (from !== to) {
         const snippet = ed.state.doc.textBetween(from, to, ' ').trim();
         if (snippet) {
@@ -1162,8 +1174,7 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
           <DocsOutline
             headings={headings}
             pageSettings={doc.pageSettings}
-            wordCount={wordCount}
-            charCount={charCount}
+            activeHeadingId={activeHeadingId}
             onJumpToPos={(pos) => {
               if (!editor) return;
               editor.chain().focus().setTextSelection(pos + 1).run();

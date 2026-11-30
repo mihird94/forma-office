@@ -199,6 +199,8 @@ async function ensurePdfWorker(): Promise<void> {
 
 interface PdfAppProps {
   record: FormaPdfRecord;
+  requestedPageIndex?: number;
+  onPageRequestHandled: () => void;
   onChangeRecord: (updated: FormaPdfRecord) => void;
   onImportNewPdf: (file: File) => void;
   onReadingModeChange?: (active: boolean) => void;
@@ -956,6 +958,8 @@ const VirtualPdfPage: React.FC<VirtualPdfPageProps> = React.memo(
 
 export const PdfApp: React.FC<PdfAppProps> = ({
   record,
+  requestedPageIndex,
+  onPageRequestHandled,
   onChangeRecord,
   onImportNewPdf,
   onReadingModeChange,
@@ -1048,6 +1052,8 @@ export const PdfApp: React.FC<PdfAppProps> = ({
   const jumpAnchorRef = useRef<{ pageIndex: number; scrollTop: number | null } | null>(null);
   const recordRef = useRef(record);
   recordRef.current = record;
+  const requestedPageRef = useRef(requestedPageIndex);
+  requestedPageRef.current = requestedPageIndex;
 
   // Deterministic page & thumbnail strides with per-page mixed-size/rotation support
   const PAGE_GAP_PX = 24; // gap-6
@@ -1186,6 +1192,13 @@ export const PdfApp: React.FC<PdfAppProps> = ({
     },
     [pdfDoc?.numPages, alignJumpAnchor, alignSidebarToPage]
   );
+
+  useLayoutEffect(() => {
+    if (!loading && pdfDoc && requestedPageIndex !== undefined) {
+      scrollToPage(requestedPageIndex);
+      onPageRequestHandled();
+    }
+  }, [loading, pdfDoc, requestedPageIndex, scrollToPage, onPageRequestHandled]);
 
   /**
    * Track current page accurately: prefer actual mounted page DOM boxes intersecting viewport center
@@ -1368,10 +1381,10 @@ export const PdfApp: React.FC<PdfAppProps> = ({
           // keep US Letter default
         }
 
-        const targetPage =
+        const targetPage = requestedPageRef.current ?? (
           sourceVersion > 0
             ? currentPageRef.current
-            : loadFilePosition(recordRef.current.id)?.pdfPage ?? 0;
+            : loadFilePosition(recordRef.current.id)?.pdfPage ?? 0);
         const initialPage = Math.max(0, Math.min(loadedProxy.numPages - 1, targetPage));
         if (initialPage > 0) {
           try {

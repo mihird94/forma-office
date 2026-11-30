@@ -937,7 +937,7 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
     private let displayName: String
     private var isAppMounted = false
     private var allowImmediateClose = false
-    private var pendingOpenURLs: [URL] = []
+    private var pendingOpenURLs: [(url: URL, pdfPage: Int?)] = []
     private var pendingMountedActions: [() -> Void] = []
     private var watchedSources: [String: DispatchSourceFileSystemObject] = [:]
     private var selfWriteTimestamps: [String: Date] = [:]
@@ -1042,11 +1042,11 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
         window.makeKeyAndOrderFront(nil)
     }
 
-    func enqueueOpenURL(_ url: URL) {
+    func enqueueOpenURL(_ url: URL, pdfPage: Int? = nil) {
         if isAppMounted {
-            sendFileToWebView(url: url)
+            sendFileToWebView(url: url, pdfPage: pdfPage)
         } else {
-            pendingOpenURLs.append(url)
+            pendingOpenURLs.append((url, pdfPage))
         }
     }
 
@@ -1055,8 +1055,8 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
         if !pendingOpenURLs.isEmpty {
             let queued = pendingOpenURLs
             pendingOpenURLs.removeAll()
-            for url in queued {
-                sendFileToWebView(url: url)
+            for request in queued {
+                sendFileToWebView(url: request.url, pdfPage: request.pdfPage)
             }
         }
         if !pendingMountedActions.isEmpty {
@@ -1147,7 +1147,7 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
         op.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
     }
 
-    private func sendFileToWebView(url: URL) {
+    private func sendFileToWebView(url: URL, pdfPage: Int?) {
         var isDir: ObjCBool = false
         if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
             fileGrants.rememberWorkspace(url)
@@ -1173,7 +1173,7 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
         let callbackName = ext == "pdf" ? "__formaOpenNativePdfStream" : "__formaOpenNativeStream"
         let script = """
         if (window.\(callbackName)) {
-          window.\(callbackName)(streamUrl, filename, fileSize, filePath);
+          window.\(callbackName)(streamUrl, filename, fileSize, filePath, pdfPage);
         }
         """
         webView.callAsyncJavaScript(
@@ -1183,6 +1183,7 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
                 "filename": url.lastPathComponent,
                 "fileSize": fileSize,
                 "filePath": url.standardizedFileURL.path,
+                "pdfPage": pdfPage.map { NSNumber(value: $0) } as Any? ?? NSNull(),
             ],
             in: nil,
             in: .page
@@ -2018,7 +2019,8 @@ final class FormaAppDelegate: NSObject, NSApplicationDelegate {
         let target = activeController ?? spawnWindow(initialFileId: nil)
         for url in urls {
             recordRecentURL(url)
-            target.enqueueOpenURL(url)
+            let page = FormaPDFSearchOpen.page(in: NSAppleEventManager.shared().currentAppleEvent, for: url)
+            target.enqueueOpenURL(url, pdfPage: page)
         }
         target.window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)

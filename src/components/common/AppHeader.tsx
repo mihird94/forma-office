@@ -144,51 +144,26 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             : 'spreadsheet';
 
   return (
-    <header className="no-print h-11 bg-slate-900 text-white px-2 flex items-center gap-1.5 shrink-0 select-none border-b border-slate-800">
+    <header className="forma-window-bar no-print h-11 px-2 flex items-center gap-1.5 shrink-0 select-none">
       {/* Left: Backstage Home Button */}
       <button
         onClick={onShowHub}
         title="Start Hub — Templates & Recent Files"
-        className={`h-8 px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shrink-0 ${
-          showingHub
-            ? isCanvasOnly
-              ? 'bg-cyan-600 text-white shadow-xs'
-              : isPdfOnly
-                ? 'bg-rose-600 text-white shadow-xs'
-                : isLabOnly
-                  ? 'bg-violet-600 text-white shadow-xs'
-                  : isSlidesOnly
-                    ? 'bg-amber-600 text-white shadow-xs'
-                    : isDocsOnly
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'bg-emerald-600 text-white shadow-xs'
-            : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'
-        }`}
+        data-accent={defaultNewKind}
+        aria-current={showingHub ? 'page' : undefined}
+        className="forma-chrome-button forma-hub-button h-8 px-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0"
       >
         <Home className="w-3.5 h-3.5" />
         <span>Hub</span>
       </button>
 
-      <div className="h-5 w-px bg-slate-700/80 mx-0.5 shrink-0" />
+      <div className="forma-chrome-divider h-5 w-px mx-0.5 shrink-0" />
 
       {/* Center: Multi-File Open Tabs Strip */}
       <div className="flex-1 flex items-center gap-1 overflow-x-auto min-w-0 py-1">
         {openTabs.map((tab) => {
           const isActive = !showingHub && tab.id === activeTabId;
           const isEditing = renamingId === tab.id;
-
-          const activeBorder =
-            tab.kind === 'canvas'
-              ? 'border-cyan-500/75'
-              : tab.kind === 'pdf'
-                ? 'border-rose-500/75'
-                : tab.kind === 'notebook'
-                  ? 'border-violet-500/75'
-                  : tab.kind === 'slides'
-                    ? 'border-amber-500/75'
-                    : tab.kind === 'document'
-                      ? 'border-blue-500/75'
-                      : 'border-emerald-500/75';
 
           return (
             <div
@@ -203,29 +178,29 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 setTabMenu({ x: e.clientX, y: e.clientY, tab });
               }}
               title={`${tab.title} — Double-click to rename, right-click for options`}
-              className={`group h-8 max-w-[220px] min-w-[115px] px-2.5 rounded-lg flex items-center gap-1.5 text-xs cursor-pointer border transition shrink-0 ${
-                isActive
-                  ? `bg-slate-800 text-white ${activeBorder} shadow-xs`
-                  : 'bg-slate-900/60 text-slate-400 border-transparent hover:bg-slate-800/60 hover:text-slate-200'
+              data-accent={tab.kind}
+              aria-current={isActive ? 'page' : undefined}
+              className={`forma-file-tab h-8 min-w-[115px] px-2.5 flex items-center gap-1.5 text-xs cursor-pointer shrink-0 ${
+                isActive && tab.kind === 'spreadsheet' ? 'max-w-[300px]' : 'max-w-[220px]'
               }`}
             >
               {tab.kind === 'spreadsheet' && (
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <FileSpreadsheet className="w-3.5 h-3.5 forma-chrome-accent shrink-0" />
               )}
               {tab.kind === 'document' && (
-                <FileText className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                <FileText className="w-3.5 h-3.5 forma-chrome-accent shrink-0" />
               )}
               {tab.kind === 'slides' && (
-                <Presentation className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <Presentation className="w-3.5 h-3.5 forma-chrome-accent shrink-0" />
               )}
               {tab.kind === 'notebook' && (
-                <FlaskConical className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                <FlaskConical className="w-3.5 h-3.5 forma-chrome-accent shrink-0" />
               )}
               {tab.kind === 'pdf' && (
-                <FileBadge2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                <FileBadge2 className="w-3.5 h-3.5 forma-chrome-accent shrink-0" />
               )}
               {tab.kind === 'canvas' && (
-                <PenTool className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <PenTool className="w-3.5 h-3.5 forma-chrome-accent shrink-0" />
               )}
 
               {isEditing ? (
@@ -239,7 +214,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                     if (e.key === 'Enter') commitRename(tab);
                     else if (e.key === 'Escape') setRenamingId(null);
                   }}
-                  className="w-full bg-slate-950 text-white text-xs px-1 py-0.5 rounded border border-slate-500 focus:outline-none"
+                  className="forma-chrome-input w-full min-w-0 text-xs px-1 py-0.5 rounded"
                 />
               ) : (
                 <span className="truncate font-medium flex-1">{tab.title}</span>
@@ -251,7 +226,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                   e.stopPropagation();
                   onCloseTab(tab.id);
                 }}
-                className="p-0.5 rounded hover:bg-slate-700 text-slate-500 hover:text-white opacity-70 group-hover:opacity-100 shrink-0"
+                className="forma-chrome-button p-0.5 shrink-0"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -275,7 +250,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                       ? 'New Blank Document (⌘N)'
                       : 'New Blank Workbook (⌘N)'
           }
-          className="h-7 w-7 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition shrink-0"
+          className="forma-chrome-button h-7 w-7 flex items-center justify-center shrink-0"
         >
           <Plus className="w-4 h-4" />
         </button>
@@ -285,7 +260,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             <button
               onClick={() => onCreateBlank('document')}
               title="New Blank Document"
-              className="h-7 px-2 rounded-lg text-[11px] font-medium text-blue-300 bg-blue-500/15 hover:bg-blue-500/25 flex items-center gap-1 transition shrink-0"
+              data-accent="document"
+              className="forma-chrome-button forma-chrome-accent h-7 px-2 text-[11px] font-medium flex items-center gap-1 shrink-0"
             >
               <Plus className="w-3 h-3" />
               <span>Doc</span>
@@ -293,7 +269,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             <button
               onClick={() => onCreateBlank('slides')}
               title="New Blank Presentation"
-              className="h-7 px-2 rounded-lg text-[11px] font-medium text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 flex items-center gap-1 transition shrink-0"
+              data-accent="slides"
+              className="forma-chrome-button forma-chrome-accent h-7 px-2 text-[11px] font-medium flex items-center gap-1 shrink-0"
             >
               <Plus className="w-3 h-3" />
               <span>Slides</span>
@@ -301,7 +278,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             <button
               onClick={() => onCreateBlank('notebook')}
               title="New Blank Notebook"
-              className="h-7 px-2 rounded-lg text-[11px] font-medium text-violet-300 bg-violet-500/15 hover:bg-violet-500/25 flex items-center gap-1 transition shrink-0"
+              data-accent="notebook"
+              className="forma-chrome-button forma-chrome-accent h-7 px-2 text-[11px] font-medium flex items-center gap-1 shrink-0"
             >
               <Plus className="w-3 h-3" />
               <span>Lab</span>
@@ -309,7 +287,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             <button
               onClick={() => onCreateBlank('pdf')}
               title="Open PDF"
-              className="h-7 px-2 rounded-lg text-[11px] font-medium text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 flex items-center gap-1 transition shrink-0"
+              data-accent="pdf"
+              className="forma-chrome-button forma-chrome-accent h-7 px-2 text-[11px] font-medium flex items-center gap-1 shrink-0"
             >
               <Plus className="w-3 h-3" />
               <span>PDF</span>
@@ -317,7 +296,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             <button
               onClick={() => onCreateBlank('canvas')}
               title="New Blank Canvas"
-              className="h-7 px-2 rounded-lg text-[11px] font-medium text-cyan-300 bg-cyan-500/15 hover:bg-cyan-500/25 flex items-center gap-1 transition shrink-0"
+              data-accent="canvas"
+              className="forma-chrome-button forma-chrome-accent h-7 px-2 text-[11px] font-medium flex items-center gap-1 shrink-0"
             >
               <Plus className="w-3 h-3" />
               <span>Canvas</span>
@@ -332,22 +312,20 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           <button
             onClick={onOpenCommandPalette}
             title="Command Palette & Semantic Search across all docs (⌘K)"
-            className="h-7 px-2 rounded-lg text-xs text-slate-300 bg-slate-800/80 hover:text-white hover:bg-slate-700 border border-slate-700/80 flex items-center gap-1.5 transition"
+            className="forma-chrome-button forma-chrome-outlined h-7 px-2 text-xs flex items-center gap-1.5"
           >
-            <Search className="w-3.5 h-3.5 text-sky-400" />
+            <Search className="w-3.5 h-3.5" />
             <span className="hidden lg:inline">Search</span>
-            <kbd className="text-[10px] font-mono text-slate-400 bg-slate-900/80 px-1 rounded">⌘K</kbd>
+            <kbd className="forma-chrome-key text-[10px] font-mono px-1 rounded">⌘K</kbd>
           </button>
         )}
         {onToggleCopilot && (
           <button
             onClick={onToggleCopilot}
             title="Local Ollama AI Copilot (⌘J)"
-            className={`h-7 px-2 rounded-lg text-xs flex items-center gap-1 transition border ${
-              copilotOpen
-                ? 'bg-violet-600 text-white border-violet-500'
-                : 'text-slate-300 bg-slate-800/80 hover:text-white hover:bg-slate-700 border-slate-700/80'
-            }`}
+            aria-pressed={copilotOpen}
+            data-accent="notebook"
+            className="forma-chrome-button forma-chrome-outlined h-7 px-2 rounded-lg text-xs flex items-center gap-1"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span className="hidden xl:inline">AI</span>
@@ -359,7 +337,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               role="status"
               title={storageNotice.label}
               className={`hidden md:flex items-center gap-1 text-[11px] ${
-                storageNotice.tone === 'rose' ? 'text-rose-400' : 'text-amber-300'
+                storageNotice.tone === 'rose' ? 'forma-status-error' : 'forma-status-busy'
               }`}
             >
               <AlertTriangle className="w-3.5 h-3.5" />
@@ -373,7 +351,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               role="status"
               title="Changes are stored in the Forma workspace. Use Save or Export to write a disk file."
               className={`hidden md:flex items-center gap-1 text-[11px] ${
-                saveState === 'error' ? 'text-rose-400' : saveState === 'saving' ? 'text-amber-300' : 'text-emerald-400'
+                saveState === 'error' ? 'forma-status-error' : saveState === 'saving' ? 'forma-status-busy' : 'forma-status-saved'
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -385,7 +363,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         <button
           onClick={() => onOpenTabInNewWindow(showingHub ? undefined : activeTabId ?? undefined)}
           title="Open New Window (⇧⌘N)"
-          className="h-7 px-2 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-1 transition"
+          className="forma-chrome-button h-7 px-2 text-xs flex items-center gap-1"
         >
           <AppWindow className="w-3.5 h-3.5" />
           <span className="hidden lg:inline">New Window</span>

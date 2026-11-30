@@ -488,7 +488,7 @@ private final class SpotlightResultCellView: NSTableCellView {
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.maximumNumberOfLines = 1
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        titleLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        titleLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
 
         sectionLabel.font = NSFont.systemFont(ofSize: 11.5, weight: .medium)
         sectionLabel.textColor = .secondaryLabelColor
@@ -545,7 +545,7 @@ private final class SpotlightResultCellView: NSTableCellView {
         ])
     }
 
-    func configure(hit: SpotlightHit, selected: Bool, homePath: String) {
+    func configure(hit: SpotlightHit, selected: Bool, homePath: String, queryTerms: Set<String>) {
         currentHit = hit
         isSelectedRow = selected
 
@@ -553,13 +553,12 @@ private final class SpotlightResultCellView: NSTableCellView {
         kindBadge.configure(text: desc.badgeTitle, tint: desc.accentColor)
         titleLabel.stringValue = hit.title
 
-        if hit.sectionLabel.isEmpty {
-            sectionLabel.stringValue = ""
-            sectionLabel.isHidden = true
-        } else {
-            sectionLabel.stringValue = "· \(hit.sectionLabel)"
-            sectionLabel.isHidden = false
-        }
+        let page = hit.kind == "pdf" ? FormaPDFSearchOpen.pageNumber(in: hit.sectionLabel) : nil
+        let destination = page.map { "p. \($0)" } ?? hit.sectionLabel
+        sectionLabel.stringValue = "· \(destination)"
+        sectionLabel.isHidden = destination.isEmpty
+        sectionLabel.setAccessibilityLabel(hit.sectionLabel)
+        sectionLabel.setContentCompressionResistancePriority(page == nil ? .fittingSizeCompression : .required, for: .horizontal)
 
         if hit.matchType == "hybrid" || hit.matchType == "reranked" {
             let pct = max(1, min(99, Int((hit.score * 100.0).rounded())))
@@ -568,11 +567,28 @@ private final class SpotlightResultCellView: NSTableCellView {
             scoreBadge.configure(text: "Lexical", tint: .secondaryLabelColor, subtle: true)
         }
 
-        snippetLabel.stringValue = hit.snippet.isEmpty ? "Matching document content" : hit.snippet
+        var snippet = hit.snippet
+        let heading = "## \(hit.sectionLabel) "
+        if page != nil && snippet.hasPrefix(heading) { snippet.removeFirst(heading.count) }
+        let text = snippet.isEmpty ? "Matching document content" : snippet
+        let styled = NSMutableAttributedString(string: text, attributes: [
+            .font: NSFont.systemFont(ofSize: 11.5), .foregroundColor: NSColor.secondaryLabelColor,
+        ])
+        if hit.kind == "pdf" && !snippet.isEmpty && !queryTerms.isEmpty {
+            Self.words.enumerateMatches(in: text, range: NSRange(text.startIndex..., in: text)) { match, _, _ in
+                guard let match, let range = Range(match.range, in: text),
+                      queryTerms.contains(text[range].folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)) else { return }
+                styled.addAttributes([.font: NSFont.systemFont(ofSize: 11.5, weight: .bold),
+                                      .foregroundColor: NSColor.labelColor], range: match.range)
+            }
+        }
+        snippetLabel.attributedStringValue = styled
         pathLabel.stringValue = Self.shortenPath(hit.path, homePath: homePath)
 
         updateSelectionAppearance()
     }
+
+    private static let words = try! NSRegularExpression(pattern: #"[\p{L}\p{M}\p{N}_]+"#)
 
     func setSelectedRow(_ selected: Bool) {
         guard isSelectedRow != selected else { return }
@@ -652,6 +668,7 @@ private final class FormaSpotlightController: NSObject, NSWindowDelegate, NSText
 
     private var selectedKindFilter: String? = nil
     private var hits: [SpotlightHit] = []
+    private var resultTerms = Set<String>()
     private var selectedIndex: Int = -1
     private var searchSequence: UInt64 = 0
     private var lexicalWorkItem: DispatchWorkItem?
@@ -1154,7 +1171,7 @@ private final class FormaSpotlightController: NSObject, NSWindowDelegate, NSText
                 let parsed = rawHits.compactMap(SpotlightHit.init(dictionary:))
                 Task { @MainActor [weak self] in
                     guard let self, self.searchSequence == seq else { return }
-                    self.applySearchResults(parsed, isFinalPass: false)
+                    self.applySearchResults(parsed, query: query, isFinalPass: false)
                 }
             }
         }
@@ -1178,7 +1195,7 @@ private final class FormaSpotlightController: NSObject, NSWindowDelegate, NSText
                 Task { @MainActor [weak self] in
                     guard let self, self.searchSequence == seq else { return }
                     self.spinner.stopAnimation(nil)
-                    self.applySearchResults(parsed, isFinalPass: true)
+                    self.applySearchResults(parsed, query: query, isFinalPass: true)
                 }
             }
         }
@@ -1186,7 +1203,7 @@ private final class FormaSpotlightController: NSObject, NSWindowDelegate, NSText
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(220), execute: hybridWork)
     }
 
-    private func applySearchResults(_ newHits: [SpotlightHit], isFinalPass: Bool) {
+    private func applySearchResults(_ newHits: [SpotlightHit], query: String, isFinalPass: Bool) {
         let previousSelected: (docId: String, section: String)? = {
             guard selectedIndex >= 0, selectedIndex < hits.count else { return nil }
             let h = hits[selectedIndex]
@@ -1194,6 +1211,9 @@ private final class FormaSpotlightController: NSObject, NSWindowDelegate, NSText
         }()
 
         hits = newHits
+        resultTerms = Set(FormaSemanticBackend.tokenize(query).prefix(48).map {
+            $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        })
         if isFinalPass {
             isWaitingForSearch = false
         } else if !newHits.isEmpty {
@@ -1285,7 +1305,7 @@ private final class FormaSpotlightController: NSObject, NSWindowDelegate, NSText
                 v.identifier = SpotlightResultCellView.reuseId
                 return v
             }()
-        cell.configure(hit: hits[row], selected: row == selectedIndex, homePath: homePath)
+        cell.configure(hit: hits[row], selected: row == selectedIndex, homePath: homePath, queryTerms: resultTerms)
         return cell
     }
 
@@ -1335,7 +1355,16 @@ private final class FormaSpotlightController: NSObject, NSWindowDelegate, NSText
             if let appURL {
                 let config = NSWorkspace.OpenConfiguration()
                 config.activates = true
-                NSWorkspace.shared.open([fileURL], withApplicationAt: appURL, configuration: config) { _, _ in }
+                if hit.kind == "pdf", let event = FormaPDFSearchOpen.event(file: fileURL, sectionLabel: hit.sectionLabel) {
+                    config.appleEvent = event
+                    NSWorkspace.shared.openApplication(at: appURL, configuration: config) { _, error in
+                        if error != nil {
+                            NSWorkspace.shared.open([fileURL], withApplicationAt: appURL, configuration: NSWorkspace.OpenConfiguration()) { _, _ in }
+                        }
+                    }
+                } else {
+                    NSWorkspace.shared.open([fileURL], withApplicationAt: appURL, configuration: config) { _, _ in }
+                }
             } else {
                 NSWorkspace.shared.open(fileURL)
             }

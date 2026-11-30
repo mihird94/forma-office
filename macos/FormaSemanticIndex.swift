@@ -2695,7 +2695,7 @@ final class FormaSemanticBackend: @unchecked Sendable {
         return values.map { $0 / norm }
     }
 
-    private static func tokenize(_ text: String) -> [String] {
+    static func tokenize(_ text: String) -> [String] {
         var tokens: [String] = []
         var current = ""
         for scalar in text.lowercased().unicodeScalars {

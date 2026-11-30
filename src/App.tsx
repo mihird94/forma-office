@@ -322,7 +322,9 @@ const WorkspaceApp: React.FC = () => {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const [pdfPageRequest, setPdfPageRequest] = useState<{ id: string; pageIndex: number } | null>(null);
   const openFileInTab = useCallback((id: string, kind: WorkspaceFileKind) => {
+    setPdfPageRequest(null);
     setOpenTabs((prev) => (prev.some((t) => t.id === id) ? prev : [...prev, { id, kind }]));
     setActiveTabId(id);
     setShowingHub(false);
@@ -944,7 +946,8 @@ const WorkspaceApp: React.FC = () => {
         streamUrl: string,
         filename: string,
         fileSize: number,
-        filePath: string
+        filePath: string,
+        pdfPage?: number | null
       ) => void;
       __formaFlushBeforeClose?: () => Promise<boolean>;
       __formaExternalFileChanged?: (path: string) => void;
@@ -991,14 +994,18 @@ const WorkspaceApp: React.FC = () => {
       streamUrl: string,
       filename: string,
       fileSize: number,
-      filePath: string
+      filePath: string,
+      pdfPage?: number | null
     ) => {
-      nativeBridgeRef.current.addPdfRecordFromStream(
+      const record = nativeBridgeRef.current.addPdfRecordFromStream(
         streamUrl,
         filename.replace(/\.pdf$/i, ''),
         fileSize,
         filePath
       );
+      if (typeof pdfPage === 'number' && Number.isSafeInteger(pdfPage) && pdfPage > 0) {
+        setPdfPageRequest({ id: record.id, pageIndex: pdfPage - 1 });
+      }
       nativeBridgeRef.current.notify(`Opened ${filename}`);
     };
     w.__formaFlushBeforeClose = async () => {
@@ -2309,6 +2316,8 @@ const WorkspaceApp: React.FC = () => {
           <PdfApp
             key={activePdf.id}
             record={activePdf}
+            requestedPageIndex={pdfPageRequest?.id === activePdf.id ? pdfPageRequest.pageIndex : undefined}
+            onPageRequestHandled={() => setPdfPageRequest(null)}
             onChangeRecord={handleUpdatePdf}
             onImportNewPdf={(f) => void handleImportAnyFile(f)}
             onReadingModeChange={setPdfReadingMode}
