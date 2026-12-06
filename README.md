@@ -1,8 +1,8 @@
 # Forma Office
 
-An open-format, local-first office, scientific notebook, whiteboard, and multimodal AI search suite compiled into **seven lightweight native macOS (`arm64`) applications** (~8.7 MB per suite app, 1.8 MB menu bar launcher — zero Electron).
+An open-format, local-first office, scientific notebook, whiteboard, and multimodal AI search suite compiled into **eight lightweight native macOS (`arm64`) applications** (~8.7 MB per suite app, 1.8 MB menu bar launcher — zero Electron).
 
-Forma keeps your documents strictly on your Mac in standard open formats (`.xlsx`, `.docx`, `.pptx`, `.pdf`, `.ipynb`, `.md`, `.fcanvas`/`.excalidraw`) and pairs them with a self-contained **EmbeddingGemma 2 (Text + Vision)** + **`jina-reranker-v1-turbo-en` cross-encoder** search engine, global **`⌃Space`** Spotlight launcher, and a **10-tool MCP server** so AI coding assistants can search, read, and create real files directly inside your watched folders.
+Forma keeps your documents strictly on your Mac in standard open formats (`.xlsx`, `.docx`, `.pptx`, `.pdf`, `.ipynb`, `.md`, `.fcanvas`/`.excalidraw`, `.fphoto`) and pairs them with a self-contained **EmbeddingGemma 2 (Text + Vision)** + **`jina-reranker-v1-turbo-en` cross-encoder** search engine, global **`⌃Space`** Spotlight launcher, and a **10-tool MCP server** so AI coding assistants can search, read, and create real files directly inside your watched folders.
 
 <table align="center">
   <tr>
@@ -12,9 +12,25 @@ Forma keeps your documents strictly on your Mac in standard open formats (`.xlsx
     <td align="center" width="96"><img src="docs/assets/icons/pdf.png" width="52" alt="Forma PDF" /><br/><sub><b>PDF</b></sub></td>
     <td align="center" width="96"><img src="docs/assets/icons/lab.png" width="52" alt="Forma Lab" /><br/><sub><b>Lab</b></sub></td>
     <td align="center" width="96"><img src="docs/assets/icons/canvas.png" width="52" alt="Forma Canvas" /><br/><sub><b>Canvas</b></sub></td>
+    <td align="center" width="96"><img src="docs/assets/icons/photo.png" width="52" alt="Forma Photo" /><br/><sub><b>Photo</b></sub></td>
     <td align="center" width="96"><img src="docs/assets/icons/search.png" width="52" alt="Forma Search" /><br/><sub><b>Search</b></sub></td>
   </tr>
 </table>
+
+---
+
+## How-To Guides
+
+Start with the [Forma Office User Guide Index](docs/guides/README.md) or jump straight to a product manual:
+
+- **[Forma Docs](docs/guides/forma-docs.md)** — `.docx`/`.odt`/`.md`, Live HTML Review Mode, KaTeX math, live Sheets/Canvas embeds, and **Align photos**
+- **[Forma Sheets](docs/guides/forma-sheets.md)** — `.xlsx`/`.ods`/`.csv`, DAG formulas, `FILTER`/`UNIQUE`/`SORT` spills, pivots, and charts
+- **[Forma Slides](docs/guides/forma-slides.md)** — `.pptx`/`.odp`, 16:9 stage editing, themes/layouts, Presenter Mode (`⌥⌘P`), and vector PDF export
+- **[Forma PDF](docs/guides/forma-pdf.md)** — HTTP 206 streaming, Reading Mode (`⌘\`), AcroForms, annotations, true redactions, and diff compare
+- **[Forma Lab](docs/guides/forma-lab.md)** — `.ipynb`/`.py`, Conda/venv kernels, reactive `# @slider` controls, AST cell DAG, plots & trace scrubber
+- **[Forma Canvas](docs/guides/forma-canvas.md)** — `.fcanvas`/`.excalidraw`, sketchy/clean vectors, smart bound connectors, and Mermaid import
+- **[Forma Photo](docs/guides/forma-photo.md)** — Compose (`⌘1`) & non-destructive Develop (`⌘2`), RAW/16-bit/HDR export, Vision masks, and compact `.fphoto` archives
+- **[Forma Search & MCP](docs/guides/forma-search-and-mcp.md)** — `⌃Space` Spotlight launcher, EmbeddingGemma 2 + `jina-reranker`, watched folders, and the 10-tool MCP server
 
 ---
 
@@ -49,7 +65,7 @@ Forma keeps your documents strictly on your Mac in standard open formats (`.xlsx
 
 ```mermaid
 flowchart LR
-  Apps["7 Native arm64 Apps (Swift / WKWebView + FastZip)"]
+  Apps["8 Native arm64 Apps (Swift / WKWebView + FastZip)"]
   Preview["Isolated HTML Sandbox (forma-preview:// + Spatial Pin Review)"]
   Search["Forma Search Launcher (⌃Space)"]
   Files["Watched Open Formats (.xlsx, .docx, .pptx, .pdf, .ipynb, .fcanvas, .html)"]
@@ -90,7 +106,24 @@ flowchart LR
 | **Forma PDF** | `com.formaoffice.pdf` | ISO 32000 `.pdf` | Zero-copy HTTP 206 Range streaming for large books, continuous scroll, Reading Mode (`⌘\`) with Paperwhite/Sepia/Night themes, AcroForm fill, redactions, highlight/text/ink/note baking, page reorder/rotate/merge/extract, document diff compare |
 | **Forma Lab** | `com.formaoffice.lab` | `.ipynb` (nbformat 4.5), `.py`, `.md` | Persistent zero-dependency local Python 3 kernel (`macos/forma_kernel.py`), auto conda/venv/Homebrew discovery, Open Folder (`⇧⌘O`), interactive DataFrames, SQL queries, matplotlib PNG capture, KaTeX math, reactive `# @slider` controls, AST cell DAG, `sys.settrace` step scrubber |
 | **Forma Canvas** | `com.formaoffice.canvas` | `.fcanvas`, `.excalidraw`, `.svg`, `.png`, `.pdf` | Infinite SVG whiteboard, sketchy/clean styles, smart bound connectors, Mermaid flowchart import, Excalidraw v2 compatibility, live embed into Forma Docs & Slides |
-| **Forma Search** | `com.formaoffice.search` | All indexed formats + images | Menu bar Spotlight-style floating launcher (**`⌃Space`** default + built-in preset picker & custom shortcut recorder), 3-stage SQLite FTS5 lexical + EmbeddingGemma 2 (`int8` `vDSP_mmul` scan + exact `float32` rescore) + `jina-reranker-v1-turbo-en` cross-encoder search (`AI XX%` badge & `+ Rerank` footer), kind filter pills (`All`, `Docs`, `Sheets`, `Slides`, `PDF`, `Lab`, `Canvas`, `Images`), `↵` open in Forma (PDF matches open on the indexed page) / `⌘↵` reveal in Finder |
+| **Forma Photo** | `com.formaoffice.photo` | `.fphoto` (ZIP), RAW, `.heic`, raster, `.psd`, 16-bit TIFF/PNG, HDR HEIC | Dual **Compose** (`⌘1`) layered editor + non-destructive **Develop** (`⌘2`) engine with 1-click **Auto Enhance**, **Remove BG** & **Lift Subject**, **Spot Heal** (`⌥` source), **Folder Filmstrip & Culling** (`⇧⌘O`), Curves/LUTs/Detail/Vision Masks natively in 16-bit Display P3 / 10-bit HDR Core Image, and `Copy PNG` (`⌘⇧C`) into Docs/Slides |
+| **Forma Search** | `com.formaoffice.search` | All indexed formats + images | Menu bar Spotlight-style floating launcher (**`⌃Space`** default + built-in preset picker & custom shortcut recorder), 3-stage SQLite FTS5 lexical + EmbeddingGemma 2 (`int8` `vDSP_mmul` scan + exact `float32` rescore) + `jina-reranker-v1-turbo-en` cross-encoder search (`AI XX%` badge & `+ Rerank` footer), kind filter pills (`All`, `Docs`, `Sheets`, `Slides`, `PDF`, `Lab`, `Canvas`, `Images`), `↵` open in Forma (PDF page matches jump directly to the indexed page) / `⌘↵` reveal in Finder |
+
+---
+
+## Align photos in Forma Docs
+
+Open a travelogue or another illustrated document in the Mac app. Choose **Align photos** beside the image button and select the pictures. The local EmbeddingGemma 2 vision model matches image content to the document’s headings and text. Review the placements, move photos to a different section, or leave them out. **Insert photos** embeds the approved pictures as document-sized JPEGs in one undoable edit. The original photo files stay on disk.
+
+## Forma Photo
+
+Open **Forma Photo** from the browser Start Hub or build its standalone Mac app with `npm run build:photo` and launch `macos/build/Forma Photo.app`. The full suite installer includes Photo. In Cairn Clips, select an image and click **Edit in Forma** to open it in its own window.
+
+Use **Save project** (`⌘S`) to keep editable text, shapes, brush strokes, Develop recipes, filters, and preserved original bytes in a compact ZIP **`.fphoto`** archive (older JSON `.fphoto` files still open cleanly). **Copy PNG** (`⌘⇧C`) copies the visible composition at document resolution for pasting directly into Forma Docs or Forma Slides. Use **Compose** (`⌘1`) and the Layer menu for ordering, opacity, merging and composition modes. The editor ships with a local copy of [miniPaint](https://github.com/viliusle/miniPaint).
+
+PSD interchange supports raster layers, offsets, opacity, visibility and common blend modes. Files with unsupported structures, including groups, adjustments or masks, open using the embedded merged preview when available. PSD export renders each Forma layer to pixels. Keep the `.fphoto` project for later text and shape edits.
+
+Use **Develop** (`⌘2`) for photo corrections, **Auto Enhance**, 1-click **Remove BG** / **Lift Subject**, non-destructive **Spot Heal**, grading (Curves, HSL, Color Wheels, `.cube` LUTs), presets, perspective and crop, on-device **Apple Vision** masks (Subject, Person, Faces), and **Folder Filmstrip & Culling** (`⇧⌘O` with `P`/`X`/`U` flags, **Sync → Kept**, and `.forma-cull.json`). Hold `\` for an instant Before peek, drag across the canvas in **Split** mode, double-click any slider to reset it, press `⌘B` to toggle sidebars, and save editable settings to the project or a [portable recipe](docs/forma-photo-recipe.md). On Mac, **RAW, optics and metadata** develops the preserved original in half-float linear Display P3 with Brown-Conrady lens distortion and adds 16-bit TIFF/PNG and 10-bit HLG HDR HEIC export running Light, Color, Curves, `.cube` LUTs, Detail, Selective Masks, and Crop natively on Metal GPU (with GPS location stripped by default). See the [Forma Photo How-To](docs/guides/forma-photo.md) and [photographic editing roadmap](docs/forma-photo-roadmap.md) for details.
 
 ---
 
@@ -200,7 +233,7 @@ npm run dev
 
 ```bash
 npx tsc -b                          # Strict TypeScript check
-npm test -- --run                   # Vitest unit & format round-trip suite (20 suites / 96 tests)
+npm test -- --run                   # Vitest unit & format round-trip suite (27 suites / 120 tests)
 node scripts/verify-indexer.mjs     # E2E indexer, OCR/vision retrieval, and 10-tool MCP verification
 node scripts/verify-index-watcher.mjs # E2E FSEvents watcher & LaunchAgent resilience tests
 node scripts/verify-lab-kernel.mjs  # Native Swift Python kernel lifecycle & interrupt tests

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AppWindow,
   Clock,
@@ -14,6 +14,7 @@ import {
   Home,
   Layers,
   MoreHorizontal,
+  PanelLeft,
   PenTool,
   Pencil,
   Pin,
@@ -84,6 +85,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   onOpenIndexedFolders,
 }) => {
   const [section, setSection] = useState<'home' | 'templates'>('home');
+  const [showSidebar, setShowSidebar] = useState(true);
   const [listTab, setListTab] = useState<'recent' | 'pinned'>('recent');
   const [typeFilter, setTypeFilter] = useState<'all' | WorkspaceFileKind>('all');
   const [search, setSearch] = useState('');
@@ -330,10 +332,24 @@ export const HomeHub: React.FC<HomeHubProps> = ({
     ];
   };
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key.toLowerCase() === 'b' || e.key === '\\')) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        setShowSidebar((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
-    <div className="flex-1 flex min-h-0 overflow-hidden bg-slate-50 select-none">
+    <div className="flex-1 flex min-h-0 overflow-hidden bg-slate-50 select-none relative">
       {/* Left Backstage Rail */}
-      <aside className={`w-48 shrink-0 flex flex-col justify-between py-4 px-2.5 text-white ${railBg}`}>
+      {showSidebar && (
+        <aside className={`w-48 shrink-0 flex flex-col justify-between py-4 px-2.5 text-white ${railBg}`}>
         <div className="space-y-1">
           <div className="px-2.5 pb-3 mb-2 border-b border-white/10">
             <div className="text-sm font-bold tracking-tight">
@@ -421,6 +437,13 @@ export const HomeHub: React.FC<HomeHubProps> = ({
             />
           </label>
 
+          {!isStandalone && (
+            <a href="./photo/index.html" target="_blank" rel="noopener"
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-white/85 hover:bg-white/10">
+              <Layers className="w-4 h-4" /> Forma Photo
+            </a>
+          )}
+
           {isLabOnly && onOpenLabFolder && (
             <button
               onClick={onOpenLabFolder}
@@ -471,9 +494,23 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           </button>
         </div>
       </aside>
+      )}
 
       {/* Main Backstage Content */}
       <main className="flex-1 overflow-y-auto px-7 py-6 flex flex-col gap-7">
+        {!showSidebar && (
+          <div className="order-0 -mb-4">
+            <button
+              type="button"
+              onClick={() => setShowSidebar(true)}
+              title="Show Sidebar (⌘B)"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs text-xs font-medium text-slate-600 hover:text-slate-900 hover:border-slate-300 transition"
+            >
+              <PanelLeft className="w-3.5 h-3.5" />
+              <span>Sidebar</span>
+            </button>
+          </div>
+        )}
         {/* New / Templates Gallery */}
         <section
           className={`space-y-3 ${

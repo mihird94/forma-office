@@ -62,6 +62,8 @@ import {
 import { triggerFileDownload, wasNativeSaveCancelled } from '../../storage/workspaceStore';
 import { loadFilePosition, saveFilePosition } from '../../storage/sessionStore';
 import { DocsRibbon } from './DocsRibbon';
+import { PhotoAlignmentPanel } from './PhotoAlignmentPanel';
+import { isNativeAiAvailable } from '../../storage/aiSemanticStore';
 import { DocsOutline } from './DocsOutline';
 import { DocsCommentsPanel } from './DocsCommentsPanel';
 import { HtmlReviewWorkspace } from './HtmlReviewWorkspace';
@@ -347,6 +349,7 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
   onRefreshLinkedCanvas,
 }, ref) => {
   const [showFindReplace, setShowFindReplace] = useState(false);
+  const [photoAlignmentDoc, setPhotoAlignmentDoc] = useState<string>();
   const [showSidebar, setShowSidebar] = useState(true);
   const [sidebarTab, setSidebarTab] = useState<'outline' | 'folder'>(() =>
     docsFolder ? 'folder' : 'outline'
@@ -520,6 +523,23 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
         class: 'forma-doc-editor',
       },
       handleDOMEvents: {
+        paste: (view, event) => {
+          const clipboard = event.clipboardData;
+          if (!view.editable || !clipboard || clipboard.getData('text/html') || clipboard.getData('text/plain')) return false;
+          const png = Array.from(clipboard.files).find(file => file.type === 'image/png');
+          if (!png) return false;
+          const documentId = docRef.current.id;
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (view.isDestroyed || documentId !== docRef.current.id || typeof reader.result !== 'string') return;
+            const image = view.state.schema.nodes.image.create({ src: reader.result });
+            view.dispatch(view.state.tr.replaceSelectionWith(image).scrollIntoView());
+          };
+          reader.onerror = () => onNotify('Could not read the pasted PNG.');
+          event.preventDefault();
+          reader.readAsDataURL(png);
+          return true;
+        },
         click: (view, event) => {
           if (!(event.metaKey || event.ctrlKey)) return false;
           const coords = view.posAtCoords({ left: event.clientX, top: event.clientY });
@@ -1110,6 +1130,17 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
     w.__formaToggleReadingMode = toggle;
 
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') {
+        const hasEditorSelection =
+          !isLiveHtmlMode &&
+          viewMode !== 'markdown' &&
+          Boolean(editor && !editor.state.selection.empty && document.activeElement?.closest('.ProseMirror'));
+        if (hasEditorSelection) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setShowSidebar((v) => !v);
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
         e.preventDefault();
         setShowSidebar((v) => !v);
@@ -1122,12 +1153,12 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
         }
       }
     };
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
     return () => {
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
       if (w.__formaToggleReadingMode === toggle) delete w.__formaToggleReadingMode;
     };
-  }, [viewMode, isLiveHtmlMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [viewMode, isLiveHtmlMode, editor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
@@ -1154,7 +1185,16 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
           folderSidebarActive={showSidebar && sidebarTab === 'folder'}
           onClickFolderButton={handleClickFolderButton}
           onPrintPdf={triggerPrintPdf}
+          onAlignPhotos={isNativeAiAvailable() ? () => setPhotoAlignmentDoc(doc.id) : undefined}
         />
+      )}
+
+      {!isLiveHtmlMode && viewMode !== 'markdown' && editor && photoAlignmentDoc === doc.id && (
+        <PhotoAlignmentPanel key={doc.id} editor={editor} onClose={() => setPhotoAlignmentDoc(undefined)}
+          onInserted={count => {
+            setPhotoAlignmentDoc(undefined);
+            onNotify(`Inserted ${count} ${count === 1 ? 'photo' : 'photos'}.`);
+          }} />
       )}
 
       {!isLiveHtmlMode && showFindReplace && (
@@ -1720,7 +1760,7 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
           <div className="flex items-center gap-4">
             <button
               onClick={() => setShowSidebar((v) => !v)}
-              title="Toggle Outline Sidebar (⌘\)"
+              title="Toggle Outline Sidebar (⌘B / ⌘\)"
               className="text-slate-600 hover:text-blue-700 font-medium transition"
             >
               {showSidebar ? 'Hide Outline' : 'Show Outline'}

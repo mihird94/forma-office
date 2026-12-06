@@ -18,10 +18,14 @@ const contentPolicy = [
 
 export default defineConfig({
   base: './',
+  build: {
+    manifest: true,
+    rollupOptions: { input: { office: 'index.html', photo: 'photo/index.html' } },
+  },
   plugins: [react(), tailwindcss(), {
     name: 'forma-content-policy',
     apply: 'build',
-    transformIndexHtml: () => [{
+    transformIndexHtml: (_html, ctx) => ctx.path.endsWith('/photo/index.html') ? [] : [{
       tag: 'meta',
       attrs: { 'http-equiv': 'Content-Security-Policy', content: contentPolicy },
       injectTo: 'head-prepend',

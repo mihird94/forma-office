@@ -70,6 +70,8 @@ func renderIcon(size: Int, kind: String) -> NSBitmapImageRep {
             NSColor(calibratedRed: 0.52, green: 0.24, blue: 0.95, alpha: 1.0).cgColor,
             NSColor(calibratedRed: 0.22, green: 0.16, blue: 0.64, alpha: 1.0).cgColor,
         ]
+    } else if kind == "photo" {
+        colors = [NSColor.systemIndigo.cgColor, NSColor.systemPurple.cgColor]
     } else if kind == "canvas" {
         colors = [
             NSColor(calibratedRed: 0.04, green: 0.72, blue: 0.84, alpha: 1.0).cgColor,
@@ -389,6 +391,10 @@ func renderIcon(size: Int, kind: String) -> NSBitmapImageRep {
         head.lineCapStyle = .round
         head.lineJoinStyle = .round
         head.stroke()
+    } else if kind == "photo" {
+        let glyph = NSImage(systemSymbolName: "photo.on.rectangle.angled", accessibilityDescription: nil)
+        let tint = NSImage.SymbolConfiguration(paletteColors: [.systemIndigo])
+        glyph?.withSymbolConfiguration(tint)?.draw(in: innerRect.insetBy(dx: s * 0.06, dy: s * 0.07))
     } else if kind == "search" {
         // Draw crisp Spotlight-style magnifying glass + semantic sparkle dot
         let lensRadius = min(innerW, innerH) * 0.23

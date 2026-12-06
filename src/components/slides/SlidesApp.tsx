@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Clock,
   GripHorizontal,
+  PanelLeft,
   Pause,
   PenTool,
   Play,
@@ -417,6 +418,7 @@ export const SlidesApp: React.FC<SlidesAppProps> = ({
   });
   const [selectedElIds, setSelectedElIds] = useState<string[]>([]);
   const [editingElId, setEditingElId] = useState<string | null>(null);
+  const [showSidebar, setShowSidebar] = useState(true);
   const [showNotes, setShowNotes] = useState(true);
   const [presenting, setPresenting] = useState(false);
   const [showPresenterNotes, setShowPresenterNotes] = useState(true);
@@ -681,6 +683,10 @@ export const SlidesApp: React.FC<SlidesAppProps> = ({
 
   // Keyboard shortcuts for editor & full-screen Presentation Mode
   useEffect(() => {
+    const w = window as unknown as { __formaToggleReadingMode?: () => void };
+    const toggle = () => setShowSidebar((v) => !v);
+    w.__formaToggleReadingMode = toggle;
+
     const onKey = (e: KeyboardEvent) => {
       if (presenting) {
         if (e.key === 'Escape') {
@@ -707,6 +713,9 @@ export const SlidesApp: React.FC<SlidesAppProps> = ({
         e.preventDefault();
         if (e.shiftKey) handleRedo();
         else handleUndo();
+      } else if (meta && !e.shiftKey && !e.altKey && (e.key.toLowerCase() === 'b' || e.key === '\\') && !inInput && !editingElId) {
+        e.preventDefault();
+        setShowSidebar((v) => !v);
       } else if (meta && e.altKey && e.key.toLowerCase() === 'p') {
         e.preventDefault();
         setPresenting(true);
@@ -744,11 +753,15 @@ export const SlidesApp: React.FC<SlidesAppProps> = ({
       }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (w.__formaToggleReadingMode === toggle) delete w.__formaToggleReadingMode;
+    };
   }, [
     presenting,
     deck.slides.length,
     selectedElIds,
+    editingElId,
     handleUndo,
     handleRedo,
     handleDuplicateSelected,
@@ -1092,10 +1105,14 @@ export const SlidesApp: React.FC<SlidesAppProps> = ({
     setEditingElId(null);
   };
 
-  const handleAddImageFile = (file: File) => {
+  const imageTarget = useRef({ slideId: activeSlide.id, deckId: deck.id, updateActiveSlide });
+  imageTarget.current = { slideId: activeSlide.id, deckId: deck.id, updateActiveSlide };
+  const handleAddImageFile = useCallback((file: File) => {
+    const { deckId, slideId } = imageTarget.current;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result !== 'string') return;
+      const target = imageTarget.current;
+      if (typeof reader.result !== 'string' || deckId !== target.deckId || slideId !== target.slideId) return;
       const el: SlideElement = {
         id: uid('el'),
         kind: 'image',
@@ -1105,11 +1122,25 @@ export const SlidesApp: React.FC<SlidesAppProps> = ({
         height: 280,
         src: reader.result,
       };
-      updateActiveSlide((s) => ({ ...s, elements: [...s.elements, el] }));
+      target.updateActiveSlide((s) => ({ ...s, elements: [...s.elements, el] }));
       setSelectedElId(el.id);
     };
+    reader.onerror = () => onNotify('Could not read the image.');
     reader.readAsDataURL(file);
-  };
+  }, [setSelectedElId, onNotify]);
+
+  useEffect(() => {
+    const pasteImage = (event: ClipboardEvent) => {
+      if (presenting || event.defaultPrevented ||
+          (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"]'))) return;
+      const png = Array.from(event.clipboardData?.files ?? []).find(file => file.type === 'image/png');
+      if (!png || event.clipboardData?.getData('text/plain')) return;
+      event.preventDefault();
+      handleAddImageFile(png);
+    };
+    window.addEventListener('paste', pasteImage);
+    return () => window.removeEventListener('paste', pasteImage);
+  }, [presenting, handleAddImageFile]);
 
   const handleExportDeck = async (fmt: 'pptx' | 'odp' | 'pdf') => {
     const safe = deck.title.replace(/[^a-zA-Z0-9._ -]/g, '_') || 'Presentation';
@@ -1185,45 +1216,58 @@ export const SlidesApp: React.FC<SlidesAppProps> = ({
         onExportDeck={(fmt) => void handleExportDeck(fmt)}
       />
 
-      <div className="flex-1 flex min-h-0 overflow-hidden">
+      <div className="flex-1 flex min-h-0 overflow-hidden relative">
         {/* Left Slide Filmstrip Sidebar */}
-        <aside className="no-print w-52 bg-slate-100 border-r border-slate-200 overflow-y-auto p-3 space-y-2.5 shrink-0 select-none">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-1 flex justify-between">
-            <span>Slides ({deck.slides.length})</span>
-            <span className="font-normal text-slate-400">Right-click</span>
-          </div>
+        {showSidebar && (
+          <aside className="no-print w-52 bg-slate-100 border-r border-slate-200 overflow-y-auto p-3 space-y-2.5 shrink-0 select-none">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-1 flex justify-between">
+              <span>Slides ({deck.slides.length})</span>
+              <span className="font-normal text-slate-400">Right-click</span>
+            </div>
 
-          {deck.slides.map((s, idx) => {
-            const active = idx === safeIdx;
-            return (
-              <div
-                key={s.id}
-                onClick={() => {
-                  setActiveSlideIdx(idx);
-                  setSelectedElId(null);
-                  setEditingElId(null);
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  setThumbMenu({ x: e.clientX, y: e.clientY, idx });
-                }}
-                className={`p-1.5 rounded-xl cursor-pointer transition border ${
-                  active
-                    ? 'bg-amber-50 border-amber-500 ring-1 ring-amber-500/30'
-                    : 'bg-white/75 border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div className="rounded overflow-hidden border border-slate-200/80 shadow-xs">
-                  <StaticSlideView slide={s} scale={164 / SLIDE_W} />
+            {deck.slides.map((s, idx) => {
+              const active = idx === safeIdx;
+              return (
+                <div
+                  key={s.id}
+                  onClick={() => {
+                    setActiveSlideIdx(idx);
+                    setSelectedElId(null);
+                    setEditingElId(null);
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setThumbMenu({ x: e.clientX, y: e.clientY, idx });
+                  }}
+                  className={`p-1.5 rounded-xl cursor-pointer transition border ${
+                    active
+                      ? 'bg-amber-50 border-amber-500 ring-1 ring-amber-500/30'
+                      : 'bg-white/75 border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="rounded overflow-hidden border border-slate-200/80 shadow-xs">
+                    <StaticSlideView slide={s} scale={164 / SLIDE_W} />
+                  </div>
+                  <div className="mt-1 px-0.5 flex items-center justify-between text-[10px] font-mono text-slate-500">
+                    <span>{idx + 1}</span>
+                    {s.notes.trim() && <StickyNote className="w-3 h-3 text-amber-500" />}
+                  </div>
                 </div>
-                <div className="mt-1 px-0.5 flex items-center justify-between text-[10px] font-mono text-slate-500">
-                  <span>{idx + 1}</span>
-                  {s.notes.trim() && <StickyNote className="w-3 h-3 text-amber-500" />}
-                </div>
-              </div>
-            );
-          })}
-        </aside>
+              );
+            })}
+          </aside>
+        )}
+
+        {!showSidebar && (
+          <button
+            type="button"
+            onClick={() => setShowSidebar(true)}
+            title="Show Slides Sidebar (⌘B)"
+            className="no-print absolute top-2.5 left-2.5 z-20 p-1.5 rounded-lg bg-white/90 hover:bg-white border border-slate-200 shadow-xs text-slate-600 hover:text-slate-900 transition"
+          >
+            <PanelLeft className="w-4 h-4" />
+          </button>
+        )}
 
         {/* Center Stage + Speaker Notes */}
         <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">

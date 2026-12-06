@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forma Photo</title>
+  <link rel="icon" href="images/favicon.png">
+  <script src="native-save.js"></script>
+  <script src="vendor/bundle.js"></script>
+  <link rel="stylesheet" href="photo.css">
+  <script type="module" src="./photo.js"></script>
+</head>
+<body>
+	<header class="photo-bar">
+      <strong>Forma Photo</strong>
+      <span id="photo-title">Untitled</span><span id="photo-dirty" title="Unsaved changes" hidden>•</span>
+      <div class="photo-workspaces" role="group" aria-label="Workspace">
+        <button id="photo-compose" type="button" aria-pressed="true" title="Layered painting, text & shapes (⌘1)">Compose</button>
+        <button id="photo-develop" type="button" aria-pressed="false" title="Non-destructive light, color, RAW & masks (⌘2)">Develop</button>
+      </div>
+      <span id="photo-status" role="status"></span>
+      <button id="photo-open" type="button" title="Open photo, RAW, HEIC, PSD or .fphoto (⌘O)">Open…</button>
+      <button id="photo-folder" type="button" title="Open photo folder for filmstrip & culling (⇧⌘O)">Folder…</button>
+      <button id="photo-save" type="button" title="Save editable .fphoto project (⌘S)">Save project…</button>
+      <button id="photo-psd" type="button" title="Export layered Photoshop document">Export PSD…</button>
+      <button id="photo-export" type="button" title="Export composited PNG (⌘⇧E)">Export PNG…</button>
+      <button id="photo-copy" type="button" title="Copy PNG to paste into Forma Docs or Slides (⌘⇧C)">Copy PNG</button>
+      <button id="photo-help-btn" type="button" aria-label="Shortcuts & workflow guide" title="Shortcuts & tips">?</button>
+      <input type="file" id="photo-file" accept=".fphoto,.psd,.json,.heic,.heif,image/*" hidden>
+      <input type="file" id="photo-folder-input" webkitdirectory multiple hidden>
+    </header>
+    <div class="wrapper">
+
+		<nav aria-label="Main Menu" class="main_menu" id="main_menu"></nav>
+		
+		<div class="submenu">
+			
+			<div class="block attributes" id="action_attributes"></div>
+			<button class="undo_button" id="undo_button" type="button">
+				<span class="sr_only">Undo</span>
+			</button>
+		</div>
+		
+		<div class="sidebar_left" id="tools_container"></div>
+
+
+		<div class="middle_area" id="middle_area">
+
+			<canvas class="ruler_left" id="ruler_left"></canvas>
+			<canvas class="ruler_top" id="ruler_top"></canvas>
+
+			<div class="main_wrapper" id="main_wrapper">
+				<div class="canvas_wrapper" id="canvas_wrapper">
+					<div id="mouse"></div>
+					<div class="transparent-grid" id="canvas_minipaint_background"></div>
+					<canvas id="canvas_minipaint">
+						<div class="trn error">
+							Your browser does not support canvas or JavaScript is not enabled.
+						</div>
+					</canvas>
+				</div>
+			</div>
+		</div>
+
+		<div class="sidebar_right">
+			<div class="preview block">
+				<h2 class="trn toggle" data-target="toggle_preview">Preview</h2>
+				<div id="toggle_preview"></div>
+			</div>
+			
+			<div class="colors block">
+				<h2 class="trn toggle" data-target="toggle_colors">Colors</h2>
+				<div class="content" id="toggle_colors"></div>
+			</div>
+			
+			<div class="block" id="info_base">
+				<h2 class="trn toggle toggle-full" data-target="toggle_info">Information</h2>
+				<div class="content" id="toggle_info"></div>
+			</div>
+			
+			<div class="details block" id="details_base">
+				<h2 class="trn toggle toggle-full" data-target="toggle_details">Layer details</h2>
+				<div class="content details-content" id="toggle_details"></div>
+			</div>
+			
+			<div class="layers block">
+				<h2 class="trn">Layers</h2>
+				<div class="content" id="layers_base"></div>
+				<div class="photo-layer-help" id="photo-layer-help" hidden>
+					<p>Pixel tools need an image layer.</p>
+					<button type="button" id="photo-select-image">Select Photo</button>
+					<button type="button" id="photo-rasterize">Rasterize Layer</button>
+				</div>
+			</div>
+		</div>
+	</div>
+  <section id="develop-workspace" aria-label="Develop" hidden>
+    <div class="develop-view">
+      <div class="develop-view-controls">
+        <div role="group" aria-label="Comparison">
+          <button type="button" data-compare="after" aria-pressed="true">After</button>
+          <button type="button" data-compare="before" aria-pressed="false" title="Hold \ to peek original">Before</button>
+          <button type="button" data-compare="split" aria-pressed="false" title="Drag on the photo to move the split line">Split</button>
+        </div>
+        <input type="range" id="develop-divider" min="0" max="100" value="50" aria-label="Comparison divider" hidden>
+        <label><input type="checkbox" id="develop-clipping"> Clipping</label>
+      </div>
+      <div class="develop-stage">
+        <div id="develop-empty" class="develop-empty">
+          <p>Open a photo, RAW, HEIC, PSD, or .fphoto — or drop it onto this window.</p>
+          <button type="button" id="develop-empty-open">Open Photo…</button>
+        </div>
+        <canvas id="develop-preview" aria-label="Photo preview" hidden></canvas>
+        <img id="develop-native-preview" alt="Color-managed preview of the original photo" hidden>
+      </div>
+      <section id="photo-filmstrip" class="photo-filmstrip" aria-label="Folder filmstrip" hidden>
+        <div class="filmstrip-bar">
+          <strong id="filmstrip-folder-name">Folder</strong>
+          <span id="filmstrip-stats"></span>
+          <div class="filmstrip-filters" role="group" aria-label="Filter photos">
+            <button type="button" data-cull-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-cull-filter="keep" aria-pressed="false">Kept</button>
+            <button type="button" data-cull-filter="unflagged" aria-pressed="false">Unflagged</button>
+            <button type="button" data-cull-filter="reject" aria-pressed="false">Rejected</button>
+          </div>
+          <div class="filmstrip-actions">
+            <button type="button" id="filmstrip-prev" title="Previous photo (←)">◀</button>
+            <button type="button" id="filmstrip-next" title="Next photo (→)">▶</button>
+            <button type="button" id="filmstrip-keep" title="Mark Keep (P)">Keep</button>
+            <button type="button" id="filmstrip-reject" title="Mark Reject (X)">Reject</button>
+            <button type="button" id="filmstrip-clear-flag" title="Clear flag (U)">Clear</button>
+            <button type="button" id="filmstrip-sync-kept" title="Apply current Develop recipe to all kept photos">Sync → Kept</button>
+            <button type="button" id="filmstrip-export-kept" title="Export all kept photos as ZIP">Export Kept…</button>
+            <button type="button" id="filmstrip-close" aria-label="Close filmstrip">×</button>
+          </div>
+        </div>
+        <div id="filmstrip-list" class="filmstrip-list"></div>
+      </section>
+    </div>
+    <aside class="develop-inspector" aria-label="Photo adjustments">
+      <label for="develop-source">Photo layer</label>
+      <select id="develop-source"></select>
+      <div class="develop-histogram">
+        <canvas id="develop-histogram" width="280" height="76" aria-label="RGB and luminance histogram"></canvas>
+        <output id="develop-readout"></output>
+      </div>
+      <div class="develop-history">
+        <button type="button" id="develop-auto-enhance" title="Balanced 1-click tone, contrast & color">Auto Enhance</button>
+        <button type="button" id="develop-undo" title="Undo (⌘Z)">Undo</button>
+        <button type="button" id="develop-redo" title="Redo (⇧⌘Z)">Redo</button>
+        <button type="button" id="develop-reset" title="Reset all Develop adjustments">Reset all</button>
+      </div>
+      <div class="develop-quick-vision" id="develop-quick-vision">
+        <button type="button" id="develop-remove-bg" title="Use Apple Vision to cleanly remove the background">Remove BG</button>
+        <button type="button" id="develop-lift-subject" title="Extract the foreground subject as a transparent layer in Compose">Lift Subject</button>
+      </div>
+      <div id="develop-controls"></div>
+    </aside>
+  </section>
+	<div class="mobile_menu">
+		<button class="left_mobile_menu" id="left_mobile_menu_button" type="button">
+			<span class="sr_only">Toggle Menu</span>
+		</button>
+		<button class="right_mobile_menu" id="mobile_menu_button" type="button">
+			<span class="sr_only">Toggle Menu</span>
+		</button>
+	</div>
+	<div class="hidden" id="tmp"></div>
+	<div id="popups"></div>
+  <dialog id="photo-help" class="photo-help-dialog" aria-labelledby="photo-help-title">
+    <div class="photo-help-head">
+      <h2 id="photo-help-title">Forma Photo Quick Guide</h2>
+      <button type="button" id="photo-help-close" aria-label="Close">Done</button>
+    </div>
+    <ul>
+      <li><strong>Develop (⌘2):</strong> 1-click <strong>Auto Enhance</strong>, <strong>Remove BG</strong>, <strong>Lift Subject</strong>, non-destructive Light, Color, Curves, HSL, LUTs, Spot Heal, Apple Vision Masks, and 16-bit/HDR export.</li>
+      <li><strong>Folder Filmstrip (⇧⌘O):</strong> Open a photo folder in Develop, flip with <code>←</code>/<code>→</code>, cull with <code>P</code> (Keep) / <code>X</code> (Reject) / <code>U</code> (Clear), sync recipes, and batch-export kept shots.</li>
+      <li><strong>Compose (⌘1):</strong> Layered painting, text, arrows, clone, blend modes, and pixel filters.</li>
+      <li><strong>Before / After &amp; Canvas:</strong> Hold <code>\</code> in Develop to peek original, drag across canvas in <strong>Split</strong> mode, double-click any slider to reset, and press <code>⌘B</code> to toggle the sidebar.</li>
+      <li><strong>Suite Workflow &amp; Shortcuts:</strong> <code>⌘⇧C</code> Copy PNG → Docs/Slides · <code>⌘O</code> Open · <code>⌘S</code> Save <code>.fphoto</code> · <code>⌘⇧E</code> Export PNG · <code>⌘Z</code>/<code>⇧⌘Z</code> Undo/Redo</li>
+    </ul>
+  </dialog>
+</body>
+</html>

@@ -222,6 +222,36 @@ function sendNativeAiRequest(
   });
 }
 
+export async function embedPhotoPassages(passages: readonly string[], signal: AbortSignal): Promise<number[][]> {
+  const vectors: number[][] = [];
+  for (let start = 0; start < passages.length; start += 6) {
+    signal.throwIfAborted();
+    const batch = passages.slice(start, start + 6);
+    const response = await sendNativeAiRequest({ action: 'embedPhotoPassages', passages: batch }, 90000);
+    if (response.ok !== true || !Array.isArray(response.vectors) || response.vectors.length !== batch.length) {
+      throw new Error(String(response.error ?? 'Could not match photos to this document.'));
+    }
+    vectors.push(...response.vectors);
+  }
+  signal.throwIfAborted();
+  return vectors;
+}
+
+export async function embedPlacementPhoto(file: File): Promise<{ vector: number[]; src: string }> {
+  if (file.size > 36_000_000) throw new Error('This photo exceeds the 36 MB limit.');
+  const base64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+    reader.onerror = () => reject(new Error('Could not read this photo.'));
+    reader.readAsDataURL(file);
+  });
+  const response = await sendNativeAiRequest({ action: 'embedPlacementPhoto', base64 }, 90000);
+  if (response.ok !== true || !Array.isArray(response.vector) || typeof response.jpeg !== 'string') {
+    throw new Error(String(response.error ?? 'Could not match this photo.'));
+  }
+  return { vector: response.vector, src: `data:image/jpeg;base64,${response.jpeg}` };
+}
+
 function sendNativeOcrRequest(
   payload: Record<string, unknown>,
   timeoutMs = 45000

@@ -265,7 +265,7 @@ enum FormaDocExtractors {
         return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
     }
 
-    fileprivate static func visual(data: Data, label: String, maxSide: Int = 640) -> VisualIndexInput? {
+    static func visual(data: Data, label: String, maxSide: Int = 640) -> VisualIndexInput? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,

@@ -458,7 +458,7 @@ export const NotebookApp: React.FC<NotebookAppProps> = ({
     w.__formaToggleReadingMode = toggle;
 
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === '\\' || e.key.toLowerCase() === 'b')) {
         e.preventDefault();
         setShowSidebar((v) => !v);
       }

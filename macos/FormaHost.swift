@@ -1362,6 +1362,11 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
             case "status", "listModels", "semanticSearch", "getIndexConfig", "syncWatchedFolders",
                  "removeWatchedFolder", "toggleIndexImages", "chat":
                 break
+            case "embedPhotoPassages", "embedPlacementPhoto":
+                guard appKind == "docs" else {
+                    reply(["ok": false, "reqId": body["reqId"] ?? "", "error": "Photo alignment is available in Forma Docs."])
+                    return
+                }
             case "indexDocument", "removeDocument":
                 guard let docId = body["docId"] as? String, !docId.hasPrefix("file:") else {
                     reply(["ok": false, "reqId": body["reqId"] ?? "", "error": "Use a workspace document"])

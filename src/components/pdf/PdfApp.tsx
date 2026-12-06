@@ -1575,6 +1575,16 @@ export const PdfApp: React.FC<PdfAppProps> = ({
         setShowSearch((v) => !v);
         return;
       }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b' && !inInput) {
+        e.preventDefault();
+        if (readingMode) {
+          setReadingMode(false);
+          setShowSidebar(true);
+        } else {
+          setShowSidebar((v) => !v);
+        }
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
         e.preventDefault();
         setReadingMode((v) => !v);

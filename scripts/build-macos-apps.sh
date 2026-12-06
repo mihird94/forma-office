@@ -59,7 +59,8 @@ build_app() {
   cp "$HOST_BIN" "$APP_BUNDLE/Contents/MacOS/$EXEC_NAME"
   chmod +x "$APP_BUNDLE/Contents/MacOS/$EXEC_NAME"
   cp "$ICNS" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
-  cp -R "$ROOT_DIR/dist/." "$APP_BUNDLE/Contents/Resources/web/"
+  # Photo has its own native host and web origin.
+  rsync -a --exclude '/photo/' --exclude '/.vite/' "$ROOT_DIR/dist/" "$APP_BUNDLE/Contents/Resources/web/"
   cp "$ROOT_DIR/macos/forma_kernel.py" "$APP_BUNDLE/Contents/Resources/forma_kernel.py"
   chmod +x "$APP_BUNDLE/Contents/Resources/forma_kernel.py"
 
@@ -319,10 +320,11 @@ EOF
 }
 
 build_search_app
+node scripts/build-photo.mjs --use-dist
 
 install_apps() (
   local app target
-  local names=("Forma Sheets.app" "Forma Docs.app" "Forma Slides.app" "Forma PDF.app" "Forma Lab.app" "Forma Canvas.app" "Forma Search.app")
+  local names=("Forma Sheets.app" "Forma Docs.app" "Forma Slides.app" "Forma PDF.app" "Forma Lab.app" "Forma Canvas.app" "Forma Photo.app" "Forma Search.app")
   local staged pending_cli
   staged="$(mktemp -d "$INSTALL_DIR/.forma-install.XXXXXX")"
   pending_cli="$INDEXER_DIR/.forma-indexer.$$"
@@ -370,4 +372,4 @@ install_apps
 
 echo ""
 echo "Installed compiled native macOS apps:"
-du -sh "/Applications/Forma Sheets.app" "/Applications/Forma Docs.app" "/Applications/Forma Slides.app" "/Applications/Forma PDF.app" "/Applications/Forma Lab.app" "/Applications/Forma Canvas.app" "/Applications/Forma Search.app"
+du -sh "/Applications/Forma Sheets.app" "/Applications/Forma Docs.app" "/Applications/Forma Slides.app" "/Applications/Forma PDF.app" "/Applications/Forma Lab.app" "/Applications/Forma Canvas.app" "/Applications/Forma Photo.app" "/Applications/Forma Search.app"

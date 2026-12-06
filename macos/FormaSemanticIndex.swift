@@ -77,6 +77,7 @@ final class FormaSemanticBackend: @unchecked Sendable {
     private let allowOllamaFallback: Bool
     private let indexQueue = DispatchQueue(label: "com.formaoffice.semantic.index", qos: .utility)
     private let searchQueue = DispatchQueue(label: "com.formaoffice.semantic.search", qos: .userInitiated, attributes: .concurrent)
+    private let photoPlacementQueue = DispatchQueue(label: "com.formaoffice.semantic.photo-placement", qos: .userInitiated)
     private let chatQueue = DispatchQueue(label: "com.formaoffice.semantic.chat", qos: .userInitiated, attributes: .concurrent)
     private let ocrQueue = DispatchQueue(label: "com.formaoffice.semantic.ocr", qos: .userInitiated)
     private let session: URLSession
@@ -303,6 +304,43 @@ final class FormaSemanticBackend: @unchecked Sendable {
                 }
                 let hits = self.semanticSearchSync(query: query, kindFilter: kindFilter, limit: max(1, min(limit, 50)), lexicalOnly: lexicalOnly)
                 respond(["ok": true, "hits": hits])
+            }
+
+        case "embedPhotoPassages":
+            guard let passages = body["passages"] as? [String], (1...12).contains(passages.count),
+                  passages.allSatisfy({ !$0.isEmpty && $0.utf8.count <= 3_000 }) else {
+                respond(["ok": false, "error": "Invalid photo alignment passages."])
+                return
+            }
+            photoPlacementQueue.async {
+                let items = passages.map { "task: search result | query: \($0)" }
+                if let vectors = self.embedViaEmbeddedSync({ $0.hasVision ? items : nil }) {
+                    respond(["ok": true, "vectors": vectors.map(Self.l2Normalize)])
+                } else {
+                    respond(["ok": false, "error": "The local EmbeddingGemma 2 vision model could not start. Check the Forma model setup and try again."])
+                }
+            }
+
+        case "embedPlacementPhoto":
+            guard let base64 = body["base64"] as? String, !base64.isEmpty, base64.utf8.count <= 48_000_000 else {
+                respond(["ok": false, "error": "The selected photo exceeds the 36 MB limit."])
+                return
+            }
+            photoPlacementQueue.async {
+                guard let data = Data(base64Encoded: base64),
+                      let thumbnail = FormaDocExtractors.visual(data: data, label: "", maxSide: 640),
+                      let insert = FormaDocExtractors.visual(data: data, label: "", maxSide: 1800) else {
+                    respond(["ok": false, "error": "This photo could not be decoded."])
+                    return
+                }
+                guard let vector = self.embedViaEmbeddedSync({ state in
+                    guard state.hasVision, let marker = state.mediaMarker, !marker.isEmpty else { return nil }
+                    return [["prompt_string": marker, "multimodal_data": [thumbnail.base64]] as [String: Any]]
+                })?.first else {
+                    respond(["ok": false, "error": "The local model could not match this photo."])
+                    return
+                }
+                respond(["ok": true, "vector": Self.l2Normalize(vector), "jpeg": insert.base64])
             }
 
         case "indexFolder", "indexPath":

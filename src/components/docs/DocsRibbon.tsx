@@ -16,6 +16,7 @@ import {
   FolderOpen,
   Highlighter,
   Image as ImageIcon,
+  Images,
   Italic,
   Link as LinkIcon,
   List,
@@ -62,6 +63,7 @@ interface DocsRibbonProps {
   hasDocsFolder?: boolean;
   folderSidebarActive?: boolean;
   onClickFolderButton?: () => void;
+  onAlignPhotos?: () => void;
 }
 
 const TEXT_COLORS = ['#0f172a', '#475569', '#dc2626', '#ea580c', '#15803d', '#2563eb', '#7c3aed'];
@@ -89,6 +91,7 @@ export const DocsRibbon: React.FC<DocsRibbonProps> = ({
   hasDocsFolder = false,
   folderSidebarActive = false,
   onClickFolderButton,
+  onAlignPhotos,
 }) => {
   const [openMenu, setOpenMenu] = useState<'color' | 'highlight' | 'export' | 'math' | null>(null);
 
@@ -501,6 +504,12 @@ export const DocsRibbon: React.FC<DocsRibbonProps> = ({
       >
         <ImageIcon className="w-3.5 h-3.5" />
       </button>
+      {onAlignPhotos && (
+        <button type="button" disabled={isMdOnly} title="Align photos to document sections"
+          aria-label="Align photos" onClick={onAlignPhotos} className={`${btn()} disabled:opacity-35`}>
+          <Images className="w-3.5 h-3.5" />
+        </button>
+      )}
 
       {/* Insert LaTeX Equation */}
       <div className="relative">

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:photo": "node scripts/build-photo.mjs",
     "build:mac": "bash scripts/build-macos-apps.sh",
     "setup:embed": "bash scripts/setup-embedded-models.sh",
     "mac:set-defaults": "swift scripts/set-default-apps.swift",
@@ -40,6 +41,7 @@
     "@tiptap/react": "^2.11.5",
     "@tiptap/starter-kit": "^2.11.5",
     "@types/katex": "^0.16.8",
+    "ag-psd": "^34.2.3",
     "buffer": "^6.0.3",
     "docx": "^9.1.1",
     "dompurify": "^3.5.0",
