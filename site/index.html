@@ -12,16 +12,15 @@
 </head>
 <body>
 <header><a class="brand" href="./"><img src="mark.svg" alt="" width="35">Forma</a>
-<nav><a href="#suite">Apps</a><a href="https://github.com/mihird94/forma-office/tree/main/docs/guides">Guides</a><a href="https://github.com/mihird94/forma-office">GitHub ↗</a></nav>
-<a class="btn small" href="#download">Get Forma</a></header>
+<nav><a href="#suite">Apps</a><a href="privacy.html">Privacy</a><a href="https://github.com/mihird94/forma-office/tree/main/docs/guides">Guides</a><a href="https://github.com/mihird94/forma-office">GitHub ↗</a></nav>
+<a class="btn small" href="#download">Safety update</a></header>
 <main>
 <section class="hero">
 <div class="intro">
 <p class="label">Forma Office &nbsp; / &nbsp; macOS</p>
 <h1>Eight apps.<br>Your files.<br><em>Your Mac.</em></h1>
 <p>Write a report, run a notebook, or find a line buried in a scanned PDF. Work directly with files on your Mac, without an account.</p>
-<a class="btn" href="#download"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Download for Mac</a>
-<small>Free · Apple Silicon · macOS 13+</small>
+<div class="notice"><strong>Downloads paused</strong><br>Microsoft flagged the 1.1.0 disk image on VirusTotal. Please don’t install or run it while the result is unresolved. <a href="#download">See the report ↓</a></div>
 </div>
 <div class="scene">
 <div class="demo">
@@ -44,18 +43,17 @@
 </div></div>
 </section>
 <section id="download">
-<div><p class="label">Forma Office · v@VERSION@</p><h2>Get Forma for Mac.</h2>
-<p>Free and open source under the MIT license. Preview build.<br>Requires an Apple Silicon Mac with macOS 13 or later.</p>
-<p><strong>Before you download</strong><br>These apps are ad-hoc signed and haven’t been notarized by Apple. macOS may block each app on first open. Only proceed if you trust the source. <a href="https://support.apple.com/en-us/102445">Apple’s safety guide ↗</a></p>
-<a class="btn" href="https://github.com/mihird94/forma-office/releases/download/v@VERSION@/Forma-@VERSION@-arm64.dmg">Download DMG ↓</a>
-<p class="links"><a href="https://github.com/mihird94/forma-office/releases/download/v@VERSION@/Forma-@VERSION@-arm64.dmg.sha256">SHA-256 checksum</a> · <a href="https://github.com/mihird94/forma-office/releases/tag/v@VERSION@">Release notes</a></p>
+<div><p class="label">Safety update · v1.1.0</p><h2>Download on hold.</h2>
+<p>Microsoft reported <code>Trojan:Script/Wacatac.B!ml</code> for the public Mac disk image. We haven’t determined whether it’s a false positive. Please do not install or run this preview. If you already opened it, quit the apps and follow the <a href="privacy.html#status">safety guidance</a>.</p>
+<a class="btn" href="https://www.virustotal.com/gui/file/16ddc15c6382128d7e2e70f314a5249865dbab19232c3424935fa9afed8320be">View VirusTotal report ↗</a>
 </div>
 <div class="faq">
-<details open><summary>How do I install Forma?</summary><p>Save your work and quit older copies. Open the disk image, drag the eight apps to Applications, then eject the image. Launch each app from Applications. You can also <a href="https://github.com/mihird94/forma-office#requirements--quick-start">build from source</a>.</p></details>
-<details><summary>How does search work?</summary><p>Open Forma Search, review your indexed folders and sync them from the menu bar. Defaults include Desktop, Documents and Downloads. Press Control–Space to find matches in the local index. AI models and automatic background indexing are optional and require separate setup.</p></details>
-<details><summary>Which files can I open?</summary><p>Work with DOCX, XLSX, PPTX, PDF, Markdown and Jupyter notebooks, among others. Complex formatting and advanced features can change on export. Keep originals when testing compatibility.</p></details>
-<details><summary>Do I need anything else?</summary><p>Editors and keyword search work without a subscription or cloud account. Running Python cells requires a local Python environment. Only run trusted notebooks.</p></details>
+<h3>About Forma</h3>
+<p>Forma is a free, open-source hobby project by Mihir Deshpande, built with AI coding tools. The preview is ad-hoc signed. Apple hasn’t verified the developer or notarized the apps.</p>
+<details open><summary>What stays on my Mac?</summary><p>The editors keep local workspace copies. Changes can enter a local search index after 15 seconds idle, even without the optional background watcher. <a href="privacy.html">Read the privacy and safety guide</a>.</p></details>
+<details><summary>Can I try the site without installing?</summary><p>Yes. The search demo above filters invented sample data in this page. It doesn’t read your Mac’s files.</p></details>
+<details><summary>How can I report a concern?</summary><p>Use <a href="https://github.com/mihird94/forma-office/security/advisories/new">GitHub’s private report form</a>. Leave out personal files and raw logs.</p></details>
 </div>
 </section></main>
-<footer>© 2026 Mihir Deshpande <a href="https://github.com/mihird94/forma-office/issues">Report an issue ↗</a></footer>
+<footer>© 2026 Mihir Deshpande <a href="privacy.html">Privacy &amp; safety →</a></footer>
 </body></html>

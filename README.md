@@ -1,10 +1,12 @@
 # Forma Office
 
-[Visit the website](https://mihird94.github.io/forma-office/) · [Download for Mac](https://github.com/mihird94/forma-office/releases/tag/v1.1.0) · [User guides](docs/guides/README.md)
+[Visit the website](https://mihird94.github.io/forma-office/) · [Privacy and safety](https://mihird94.github.io/forma-office/privacy.html) · [User guides](docs/guides/README.md)
 
 Eight free, open-source apps for writing, spreadsheets, presentations, PDFs, notebooks, diagrams, photos and local search. Work directly with files on your Apple Silicon Mac.
 
-**macOS 13 or later.** The disk image contains ad-hoc signed apps without Apple notarization. macOS may block first launch. Read the [installation notes](docs/mac-install.txt) before downloading. AI models and background indexing are optional.
+> **Do not install or run the 1.1.0 Mac preview.** Microsoft flagged the [public DMG on VirusTotal](https://www.virustotal.com/gui/file/16ddc15c6382128d7e2e70f314a5249865dbab19232c3424935fa9afed8320be) as `Trojan:Script/Wacatac.B!ml`. The detection is unresolved. Distribution through the website is paused. The apps are ad-hoc signed without Apple notarization. [Report concerns privately](SECURITY.md).
+
+Forma is an AI-assisted hobby project by Mihir Deshpande. [Review scope and findings](docs/privacy-review.md).
 
 <table align="center">
   <tr>
@@ -188,7 +190,7 @@ See [mcp/forma-mcp/README.md](mcp/forma-mcp/README.md) for JSON client configs, 
 
 ## Security & Privacy
 
-- **100% Local:** Zero cloud calls, zero telemetry, and zero outbound requests after optional model download.
+- **Local-first:** Editors retain local workspace data and can index edits automatically. Notebook code, approved HTML resources, optional downloads and third-party AI clients can use the network. See the [privacy review](docs/privacy-review.md).
 - **Hardened IPC:** Embedded `llama-server` instances bind strictly to private owner-only Unix-domain sockets (`/private/tmp/forma-embed-<uid>/<slot>.sock` and `/private/tmp/forma-rerank-<uid>/<slot>.sock`, kept short for macOS `sun_path` limits).
 - **Publisher SHA-256 Verification:** `npm run setup:embed` fetches over strict HTTPS (`--proto '=https' --proto-redir '=https'`) and verifies exact SHA-256 checksums on all three GGUF artifacts (`embeddinggemma-2-Q8_0.gguf`, `mmproj-embeddinggemma-2-Q8_0.gguf`, and `jina-reranker-v1-turbo-en-Q8_0.gguf`) before installing.
 - **Watched-Folder & HTML Boundaries:** Both `FormaFileGrants` (native host) and `mcp/forma-mcp` enforce canonical `realpath` watched-folder scoping and reject hidden paths/symlinks; TipTap document HTML is sanitized with `DOMPurify` under a strict CSP, and interactive `.html` review previews run inside a separate `forma-preview://` origin (`sandbox="allow-scripts"`, no `allow-same-origin`, independent HTTP CSP, blocked from `webkit.messageHandlers`).
@@ -198,7 +200,7 @@ See [mcp/forma-mcp/README.md](mcp/forma-mcp/README.md) for JSON client configs, 
 ## Requirements & Quick Start
 
 - **Platform:** Apple Silicon Mac (`arm64`), macOS 13.0+
-- **Build Tools:** Xcode Command Line Tools (`swiftc`, `clang`, `codesign`), Node.js 20+ (`npm`)
+- **Build Tools:** Xcode 26 or newer with macOS 26 SDK (`swiftc`, `clang`, `codesign`), Node.js 20+ (`npm`)
 - **Optional (for local multimodal AI embeddings):** `brew install llama.cpp` (only needed to stage `llama-server` via `npm run setup:embed`; all 7 apps and fast FTS5 lexical search work out of the box without it)
 
 ```bash

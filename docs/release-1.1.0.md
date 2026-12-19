@@ -1,3 +1,5 @@
+> **Safety hold** — Do not install or run the 1.1.0 preview. Microsoft flagged the public DMG on VirusTotal. The result is unresolved. See https://mihird94.github.io/forma-office/privacy.html
+
 ## Forma Office for Apple Silicon
 
 Download **Forma-1.1.0-arm64.dmg** below for macOS 13 or later. Quit previous versions, open the disk image and drag the eight apps into Applications. Eject the image and open an app from Applications.

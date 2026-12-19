@@ -1,3 +1,5 @@
+Do not install or run the 1.1.0 preview. Microsoft flagged the public DMG on VirusTotal. The result is unresolved. See https://mihird94.github.io/forma-office/privacy.html
+
 Forma Office for Apple Silicon • macOS 13 or later
 
 Save your work and quit any previous Forma apps before upgrading.

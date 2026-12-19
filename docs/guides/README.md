@@ -2,7 +2,7 @@
 
 Forma Office is a local-first productivity, scientific notebook, whiteboard, photo editing, and semantic search suite compiled into **eight native macOS (`arm64`) apps** plus a background multimodal indexer and stdio MCP server.
 
-All files stay on your Mac in open formats — zero cloud dependencies, zero telemetry.
+Forma stores workspace data locally. Optional services, notebook code and approved online resources can use the network. Check the [current safety notice](https://mihird94.github.io/forma-office/privacy.html) before testing.
 
 ---
 

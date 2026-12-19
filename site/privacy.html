@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Privacy and safety — Forma Office</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" alt="" width="35">Forma</a><a href="#remove">Removal</a><a class="btn small" href="https://github.com/mihird94/forma-office/security/advisories/new">Private report ↗</a></header>
+<main class="paper">
+<p class="label">Mac preview · 1.1.0</p>
+<h1>Privacy &amp; safety</h1>
+<p>Forma is a free, open-source hobby project by Mihir Deshpande, built with AI coding tools. This first-party review covers all eight apps. It is not an independent audit or a guarantee of safety.</p>
+<section id="status">
+<div class="notice"><strong>Do not install or run this preview.</strong> On December 19, 2026 (UTC), 1 of 59 vendors on VirusTotal flagged the public disk image. Microsoft reported <code>Trojan:Script/Wacatac.B!ml</code>. We don’t know whether this is a false positive. Downloads from this site are paused.</div>
+<h2>Check the evidence</h2>
+<p><a href="https://www.virustotal.com/gui/file/16ddc15c6382128d7e2e70f314a5249865dbab19232c3424935fa9afed8320be">Live VirusTotal report ↗</a> · <a href="https://github.com/mihird94/forma-office/blob/main/docs/privacy-review.md">Review and source references ↗</a></p>
+<p>The scan covers the published DMG. It doesn’t identify which component triggered the report. Results may change. The apps are ad-hoc signed, without Apple Developer ID or notarization. Keep <a href="https://support.apple.com/en-us/102445">macOS security protections</a> enabled.</p>
+<details><summary>Which file was scanned?</summary>
+<p><code>Forma-1.1.0-arm64.dmg</code> · 32,178,839 bytes</p>
+<p>SHA-256<br><code>16ddc15c6382128d7e2e70f314a5249865dbab19232c3424935fa9afed8320be</code></p>
+<p>To identify an existing download without opening it, run <code>shasum -a 256</code> followed by a space and the file path in Terminal. A matching hash identifies this exact file. It does not establish safety. A separate GitHub build cannot certify the original download.</p></details>
+<p>If you already opened the preview, save work and quit Forma. Don’t reopen the disk image. Keep macOS updated, follow any security alerts and contact your IT team if this is a managed Mac. A detection on the download alone does not establish that your Mac is infected.</p>
+</section>
+<section><h2>What stays on disk?</h2>
+<p>Docs, Sheets, Slides, PDF, Lab and Canvas can retain local workspace copies, previous revisions, recent paths and sessions. A changed item can enter the local search index after 15 seconds idle or on save. That can happen even without the optional background watcher. Closing a tab or deleting the original may leave copies.</p>
+<details><summary>Docs, Sheets, Slides and Canvas</summary><p>Comments, formulas, extra sheets, notes, embedded images and linked diagram information can travel with shared files. HTML previews can run scripts. Allowing remote resources can contact other sites.</p></details>
+<details><summary>PDF</summary><p>PDF data and saved signature strokes can persist in local web storage. Marking a redaction does not apply it. Independently check final files and keep track of unredacted originals.</p></details>
+<details><summary>Lab</summary><p>Python runs in a local interpreter with access to files and the network under your account. SQL uses local engines. Code and output can be saved in notebooks. Only execute trusted code.</p></details>
+<details><summary>Photo</summary><p>Project files can include source images. Develop removes location by default, but exports can retain camera and capture details. Check exported metadata before sharing. Presets can remain locally.</p></details>
+<details><summary>Search and optional background services</summary><p>Search defaults to existing Desktop, Documents and Downloads folders. The local SQLite database can contain paths, extracted text, OCR results and optional vectors. Treat it as sensitive. The drag-and-drop install does not install login agents. Optional agents can watch folders, reconcile changes and write logs.</p></details>
+</section>
+<section><h2>When can data leave?</h2>
+<p>No dedicated analytics SDK was identified in the reviewed app entry points. We haven’t monitored every network path. Notebook code, external links, approved web content and model downloads can use the internet. Cloud storage and backups follow their own settings.</p>
+<p>Optional local AI uses on-device services. If you connect an assistant through MCP, it can request file content, search results and new files. Its provider may process data remotely. Check the client’s settings before connecting.</p>
+<p>The website demo filters invented data in your browser, without reading local files. The site has no added analytics. <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">GitHub Pages logs visitor IP addresses</a>. Following external links takes you to other services.</p></section>
+<section id="remove"><h2>Remove Forma</h2>
+<ol>
+<li>If you only downloaded the DMG, eject it if mounted, then move it to Trash.</li>
+<li>If you copied the apps, save work and quit them, including Search in the menu bar. Move the eight Forma apps from Applications to Trash. Disconnect any Forma MCP clients.</li>
+<li>If you separately configured background services, disable them under Login Items and review <code>~/Library/LaunchAgents</code> for <code>com.formaoffice.indexer.plist</code>, <code>com.formaoffice.indexer-reconcile.plist</code> and <code>com.formaoffice.search.plist</code>. Remove only those you installed, then log out and back in.</li>
+<li>Preserve your documents and backups first. Removing apps leaves local data. In Finder’s Go to Folder, review <code>~/Library/Application Support/FormaOffice</code> for indexes, models and helper binaries and <code>~/Library/Logs/FormaOffice</code> for logs. Review only Forma-specific entries under <code>~/Library/WebKit</code>, <code>~/Library/Caches</code> and <code>~/Library/Preferences</code>. Removing workspace data can permanently erase unsaved work. Leave unrelated files and folders alone.</li>
+</ol>
+<p>This is routine removal guidance. It does not guarantee removal of malware or erase backups. Ask for help if you see unexpected activity.</p>
+</section>
+<section><h2>Report a concern</h2><p>Include the app, version and macOS version. Leave out personal files, credentials, real document paths and raw logs. This project has no guaranteed support timeline.</p><a class="btn" href="https://github.com/mihird94/forma-office/security/advisories/new">Report privately ↗</a></section>
+</main><footer>© 2026 Mihir Deshpande <a href="./">Back to Forma</a></footer></body></html>
