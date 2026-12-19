@@ -32,7 +32,7 @@ for app in Docs Sheets Slides PDF Lab Canvas Photo Search; do
   ditto --noextattr --noqtn "$build/$bundle" "$root/$bundle"
   test "$(plutil -extract CFBundleShortVersionString raw "$root/$bundle/Contents/Info.plist")" = "$version"
   codesign --verify --deep --strict "$root/$bundle"
-  lipo -verify_arch arm64 "$root/$bundle/Contents/MacOS/Forma$app"
+  lipo "$root/$bundle/Contents/MacOS/Forma$app" -verify_arch arm64
 done
 hdiutil create -volname "Forma $version" -fs HFS+ -format UDZO -srcfolder "$root" "$tmp/$name"
 hdiutil verify "$tmp/$name"

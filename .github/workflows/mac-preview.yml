@@ -1,11 +1,6 @@
 name: Mac preview
 on:
   workflow_dispatch:
-    inputs:
-      source:
-        description: Existing release tag to rebuild
-        required: true
-        default: v1.1.0
   push:
     tags: ['v*']
 permissions:
@@ -14,41 +9,32 @@ jobs:
   build:
     runs-on: macos-26
     timeout-minutes: 30
+    outputs:
+      digest: ${{ steps.collect.outputs.digest }}
+      filename: ${{ steps.collect.outputs.filename }}
     steps:
-      - name: Validate release tag
-        env:
-          TAG: ${{ inputs.source || github.ref_name }}
-        run: '[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: refs/tags/${{ inputs.source || github.ref_name }}
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Check version and record source
-        env:
-          TAG: ${{ inputs.source || github.ref_name }}
-        run: |
-          test "$TAG" = "v$(node -p 'require("./package.json").version')"
-          git rev-parse HEAD | tee SOURCE.txt
+      - name: Check tagged version
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
       - run: npm ci --no-audit --no-fund
       - run: npm test -- --run
       - run: npm run build:dmg
-      - name: Verify and collect
+      - name: Verify disk image and export only its digest
+        id: collect
         run: |
-          mkdir preview
-          mv SOURCE.txt preview/
           cd macos/build
           shasum -a 256 -c *.dmg.sha256
-          cp *.dmg *.dmg.sha256 ../../preview/
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: mac-preview
-          path: preview/
-          retention-days: 7
-          if-no-files-found: error
+          read -r hash filename < "$(echo *.dmg.sha256)"
+          [[ "$filename" =~ ^Forma-[0-9]+\.[0-9]+\.[0-9]+-arm64\.dmg$ ]]
+          echo "digest=sha256:$hash" >> "$GITHUB_OUTPUT"
+          echo "filename=$filename" >> "$GITHUB_OUTPUT"
   provenance:
     needs: build
     runs-on: ubuntu-latest
@@ -58,12 +44,7 @@ jobs:
       attestations: write
       artifact-metadata: write
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: mac-preview
-      - run: sha256sum -c *.dmg.sha256
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
-          subject-path: |
-            *.dmg
-            SOURCE.txt
+          subject-name: ${{ needs.build.outputs.filename }}
+          subject-digest: ${{ needs.build.outputs.digest }}
