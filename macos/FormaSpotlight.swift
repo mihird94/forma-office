@@ -670,6 +670,7 @@ private final class FormaSpotlightController: NSObject, NSWindowDelegate, NSText
     private var hits: [SpotlightHit] = []
     private var resultTerms = Set<String>()
     private var selectedIndex: Int = -1
+    private var passes = FormaSearchPasses<SpotlightHit>()
     private var searchSequence: UInt64 = 0
     private var lexicalWorkItem: DispatchWorkItem?
     private var hybridWorkItem: DispatchWorkItem?
@@ -1149,6 +1150,7 @@ private final class FormaSpotlightController: NSObject, NSWindowDelegate, NSText
         }
 
         searchSequence &+= 1
+        passes = FormaSearchPasses()
         let seq = searchSequence
         let kind = selectedKindFilter
 
@@ -1167,11 +1169,13 @@ private final class FormaSpotlightController: NSObject, NSWindowDelegate, NSText
             ]
             if let kind { req["kindFilter"] = kind }
             FormaSemanticBackend.shared.handleAIRequest(req) { [weak self] payload in
-                let rawHits = payload["hits"] as? [[String: Any]] ?? []
-                let parsed = rawHits.compactMap(SpotlightHit.init(dictionary:))
+                let rawHits = payload["ok"] as? Bool == false ? nil : payload["hits"] as? [[String: Any]]
+                let parsed = rawHits?.compactMap(SpotlightHit.init(dictionary:))
                 Task { @MainActor [weak self] in
                     guard let self, self.searchSequence == seq else { return }
-                    self.applySearchResults(parsed, query: query, isFinalPass: false)
+                    guard let result = self.passes.receive(parsed, hybrid: false) else { return }
+                    self.applySearchResults(result.hits, query: query, isFinalPass: result.finished)
+                    if result.unavailable { self.emptyLabel.stringValue = "Search unavailable. Check the index and try again." }
                 }
             }
         }
@@ -1190,12 +1194,14 @@ private final class FormaSpotlightController: NSObject, NSWindowDelegate, NSText
             ]
             if let kind { req["kindFilter"] = kind }
             FormaSemanticBackend.shared.handleAIRequest(req) { [weak self] payload in
-                let rawHits = payload["hits"] as? [[String: Any]] ?? []
-                let parsed = rawHits.compactMap(SpotlightHit.init(dictionary:))
+                let rawHits = payload["ok"] as? Bool == false ? nil : payload["hits"] as? [[String: Any]]
+                let parsed = rawHits?.compactMap(SpotlightHit.init(dictionary:))
                 Task { @MainActor [weak self] in
                     guard let self, self.searchSequence == seq else { return }
                     self.spinner.stopAnimation(nil)
-                    self.applySearchResults(parsed, query: query, isFinalPass: true)
+                    guard let result = self.passes.receive(parsed, hybrid: true) else { return }
+                    self.applySearchResults(result.hits, query: query, isFinalPass: result.finished)
+                    if result.unavailable { self.emptyLabel.stringValue = "Search unavailable. Check the index and try again." }
                 }
             }
         }

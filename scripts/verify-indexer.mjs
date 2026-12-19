@@ -149,7 +149,7 @@ function llamaProcessesOn(port) {
       const host = flag >= 0 ? words[flag + 1] : '';
       return (
         host === `/private/tmp/forma-embed-${process.getuid()}/${port}.sock` ||
-        host.startsWith(`/private/tmp/forma-rerank-${process.getuid()}/`)
+        host === `/private/tmp/forma-rerank-${process.getuid()}/${port}.sock`
       );
     } catch (error) {
       if (error.status === 1) return false;

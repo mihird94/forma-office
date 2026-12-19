@@ -28,6 +28,21 @@ export const NOTEBOOK_TEMPLATES: NotebookTemplateMeta[] = [
   },
 ];
 
+export function renameNotebook(nb: NotebookData, title: string): NotebookData {
+  const [first, ...rest] = nb.cells;
+  const oldHeading = '# ' + nb.title;
+  const linked = first?.cell_type === 'markdown' && first.source.split(/\r?\n/, 1)[0] === oldHeading;
+  return {
+    ...nb,
+    title,
+    metadata: { ...nb.metadata, formaTitle: title },
+    cells: linked
+      ? [{ ...first, source: '# ' + title + first.source.slice(oldHeading.length) }, ...rest]
+      : nb.cells,
+    updatedAt: Date.now(),
+  };
+}
+
 export function createBlankNotebook(title = 'Untitled Notebook'): NotebookData {
   const now = Date.now();
   return {

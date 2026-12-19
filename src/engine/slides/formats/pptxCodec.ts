@@ -111,7 +111,8 @@ export async function exportPresentationToPptx(deck: PresentationData): Promise<
         });
       } else if (el.kind === 'image' && el.src) {
         if (el.src.startsWith('data:')) {
-          s.addImage({ data: el.src, x, y, w, h });
+          const altText = el.linkedCanvasId ? `FormaCanvas:${el.linkedCanvasId}:${el.linkedCanvasTitle ?? ''}` : undefined;
+          s.addImage({ data: el.src, x, y, w, h, altText });
         } else {
           s.addImage({ path: el.src, x, y, w, h });
         }
@@ -435,7 +436,10 @@ export async function importPresentationFromPptx(
             });
           }
         } else if (local === 'pic') {
-          const blip = child.getElementsByTagNameNS('*', 'blip')[0];
+          const alt = child.getElementsByTagNameNS('*', 'cNvPr')[0]?.getAttribute('descr');
+          const link = alt?.match(/^FormaCanvas:([^:]+):(.*)$/);
+          const svg = child.getElementsByTagNameNS('*', 'svgBlip')[0];
+          const blip = (link && svg) || child.getElementsByTagNameNS('*', 'blip')[0];
           const embedId =
             blip?.getAttribute('r:embed') ||
             blip?.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed');
@@ -457,6 +461,7 @@ export async function importPresentationFromPptx(
             width,
             height,
             src: `data:${mime};base64,${b64}`,
+            ...(link ? { linkedCanvasId: link[1], linkedCanvasTitle: link[2] } : {}),
           });
         } else if (local === 'graphicFrame') {
           const tbl = child.getElementsByTagNameNS('*', 'tbl')[0];

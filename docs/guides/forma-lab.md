@@ -14,6 +14,9 @@ Forma Lab is a local-first Python computational notebook app supporting Jupyter 
 
 ## Running Cells, Interrupting & AST Dependency DAG
 
+* **Toggle comments** with `⌘/` or `Ctrl+/` on the current line or selection. Lab uses `#` in Python and `--` in SQL.
+* **Rename** by double-clicking a tab. The first Markdown heading follows the rename when it exactly matches the old title. Saving the notebook stores the new title in its metadata. The filename in Finder stays the same.
+* **Reload from Disk** reads the changed notebook into the current tab. Save a separate copy first if you want to keep local edits.
 * **Run cell / Run All:** Execute code cells iteratively or run the entire notebook sequentially.
 * **Reliable Interrupts:** Stop runaway loops cleanly via the Interrupt control; if a cell fails or is interrupted during **Run All**, remaining cells halt automatically so downstream state stays safe.
 * **AST Cell DAG:** Forma Lab parses Python AST symbols to track upstream/downstream variable dependencies across cells.
@@ -29,3 +32,7 @@ Forma Lab is a local-first Python computational notebook app supporting Jupyter 
   * Crisp **matplotlib** PNG plots (automatically indexed into Forma Search visual search!).
   * **KaTeX math** inside Markdown cells.
 * **Step Execution Scrubber (`sys.settrace`):** Step forward and backward through executed lines and variable states inside a cell to debug algorithms visually.
+
+## Disk versions
+
+The status bar shows the disk filename. Use **Export → Save a Copy** for a separate notebook. When the saved version has changed or cannot be verified, saving offers **Overwrite**, **Reload from Disk**, **Save a Copy** and **Cancel**. Cancel preserves the local tab and the disk file. Reload replaces local edits after confirmation.

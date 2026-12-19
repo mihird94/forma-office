@@ -939,8 +939,20 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
     private var allowImmediateClose = false
     private var pendingOpenURLs: [(url: URL, pdfPage: Int?)] = []
     private var pendingMountedActions: [() -> Void] = []
-    private var watchedSources: [String: DispatchSourceFileSystemObject] = [:]
-    private var selfWriteTimestamps: [String: Date] = [:]
+    // Watch canonical files but report the path each tab originally opened.
+    private var revisions: [String: FormaRevision] = [:]
+    private var conflicts: [String: FormaRevision] = [:]
+    private var reloadRevisions: [String: FormaRevision] = [:]
+    private var tabPaths: [String: Set<String>] = [:]
+    private lazy var fileWatcher = FormaFileWatcher { [weak self] path in
+        guard let self else { return }
+        for tabPath in self.tabPaths[path] ?? [] {
+            self.webView.callAsyncJavaScript(
+                "window.__formaExternalFileChanged && window.__formaExternalFileChanged(filePath);",
+                arguments: ["filePath": tabPath], in: nil, in: .page
+            ) { _ in }
+        }
+    }
     private var kernelManager: PythonKernelManager?
     private let fileGrants = FormaFileGrants(defaults: .standard)
     private let onOpenNewWindow: (String?) -> Void
@@ -1163,6 +1175,9 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
 
         let ext = url.pathExtension.lowercased()
         fileGrants.rememberFile(url)
+        if let canonical = fileGrants.readableFile(url.path, includeIndex: false), revisions[canonical.path] == nil {
+            revisions[canonical.path] = FormaRevision(canonical)
+        }
         let token = LocalFileRegistry.shared.register(url: url)
         let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
         let fileSize = (attrs?[.size] as? NSNumber)?.intValue ?? 0
@@ -1191,47 +1206,6 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
     }
 
     // MARK: - NSWindowDelegate & File Watching
-
-    func markSelfWrite(_ path: String) {
-        selfWriteTimestamps[path] = Date()
-    }
-
-    private func startWatchingFile(_ path: String) {
-        let stdPath = URL(fileURLWithPath: path).standardizedFileURL.path
-        if watchedSources[stdPath] != nil { return }
-        let fd = open(stdPath, O_EVTONLY)
-        guard fd >= 0 else { return }
-        let source = DispatchSource.makeFileSystemObjectSource(
-            fileDescriptor: fd,
-            eventMask: [.write, .rename, .extend, .attrib],
-            queue: DispatchQueue.main
-        )
-        source.setEventHandler { [weak self] in
-            guard let self else { return }
-            if let lastSelf = self.selfWriteTimestamps[stdPath],
-               Date().timeIntervalSince(lastSelf) < 1.5 {
-                return
-            }
-            self.webView.callAsyncJavaScript(
-                "window.__formaExternalFileChanged && window.__formaExternalFileChanged(filePath);",
-                arguments: ["filePath": stdPath],
-                in: nil,
-                in: .page
-            ) { _ in }
-        }
-        source.setCancelHandler {
-            close(fd)
-        }
-        watchedSources[stdPath] = source
-        source.resume()
-    }
-
-    private func stopAllFileWatchers() {
-        for (_, src) in watchedSources {
-            src.cancel()
-        }
-        watchedSources.removeAll()
-    }
 
     func flushForClose(completion: @escaping (Bool) -> Void) {
         if !isAppMounted {
@@ -1293,7 +1267,7 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
     }
 
     func windowWillClose(_ notification: Notification) {
-        stopAllFileWatchers()
+        fileWatcher.watch([])
         kernelManager?.stop()
         kernelManager = nil
         window.delegate = nil
@@ -1497,9 +1471,13 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
             window.isDocumentEdited = dirty
         } else if message.name == "formaWatchFile",
                   let body = message.body as? [String: Any],
-                  let path = body["path"] as? String,
-                  let fileURL = fileGrants.readableFile(path) {
-            startWatchingFile(fileURL.path)
+                  let paths = body["paths"] as? [String] {
+            tabPaths.removeAll()
+            for path in paths {
+                guard let file = fileGrants.readableFile(path) else { continue }
+                tabPaths[file.path, default: []].insert(path)
+            }
+            fileWatcher.watch(Set(tabPaths.keys))
         } else if message.name == "formaAI",
                   let body = message.body as? [String: Any] {
             handleSemanticIndexRequest(body)
@@ -1674,7 +1652,9 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
                     emitWorkspaceEvent(["reqId": reqId, "ok": false, "error": "This text file is too large to preview"])
                     return
                 }
+                let revision = FormaRevision(fileURL)
                 let text = try String(contentsOf: fileURL, encoding: .utf8)
+                if revisions[fileURL.path] == nil { revisions[fileURL.path] = revision }
                 emitWorkspaceEvent([
                     "reqId": reqId,
                     "ok": true,
@@ -1685,55 +1665,57 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
             } catch {
                 emitWorkspaceEvent(["reqId": reqId, "ok": false, "error": error.localizedDescription])
             }
-        case "writeFile":
-            guard let path = body["path"] as? String,
-                  let fileURL = fileGrants.writableFile(path),
-                  let content = body["content"] as? String else {
+        case "beginReload", "acceptReload":
+            guard let path = body["path"] as? String, let url = fileGrants.readableFile(path) else {
+                emitWorkspaceEvent(["reqId": reqId, "ok": false])
+                return
+            }
+            if action == "beginReload" {
+                reloadRevisions[url.path] = FormaRevision(url)
+            } else if let previous = reloadRevisions.removeValue(forKey: url.path), previous == FormaRevision(url) {
+                revisions[url.path] = previous
+                conflicts.removeValue(forKey: url.path)
+            } else {
+                emitWorkspaceEvent(["reqId": reqId, "ok": false])
+                return
+            }
+            emitWorkspaceEvent(["reqId": reqId, "ok": true])
+        case "writeFile", "writeBinaryFile":
+            guard let path = body["path"] as? String, let url = fileGrants.writableFile(path),
+                  let content = (body["content"] ?? body["base64"]) as? String else {
                 emitWorkspaceEvent(["reqId": reqId, "ok": false, "error": "Choose this file in Open or Save As before writing"])
                 return
             }
-            let stdPath = fileURL.standardizedFileURL.path
-            markSelfWrite(stdPath)
+            let binary = action == "writeBinaryFile"
+            let expected = body["overwrite"] as? Bool == true ? conflicts.removeValue(forKey: url.path) : revisions[url.path]
+            fileWatcher.beginWrite(url.path)
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                do {
-                    try content.write(to: fileURL, atomically: true, encoding: .utf8)
+                guard let bytes = binary ? Data(base64Encoded: content) : Data(content.utf8) as Data? else {
                     DispatchQueue.main.async {
-                        self?.markSelfWrite(stdPath)
-                        self?.emitWorkspaceEvent(["reqId": reqId, "ok": true, "path": stdPath])
-                    }
-                } catch {
-                    let msg = error.localizedDescription
-                    DispatchQueue.main.async {
-                        self?.emitWorkspaceEvent(["reqId": reqId, "ok": false, "error": msg])
-                    }
-                }
-            }
-        case "writeBinaryFile":
-            guard let path = body["path"] as? String,
-                  let fileURL = fileGrants.writableFile(path),
-                  let base64 = body["base64"] as? String else {
-                emitWorkspaceEvent(["reqId": reqId, "ok": false, "error": "Choose this file in Open or Save As before writing"])
-                return
-            }
-            let stdPath = fileURL.standardizedFileURL.path
-            markSelfWrite(stdPath)
-            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                guard let data = Data(base64Encoded: base64) else {
-                    DispatchQueue.main.async {
+                        self?.fileWatcher.endWrite(url.path)
                         self?.emitWorkspaceEvent(["reqId": reqId, "ok": false, "error": "Invalid binary payload"])
                     }
                     return
                 }
-                do {
-                    try data.write(to: fileURL, options: .atomic)
-                    DispatchQueue.main.async {
-                        self?.markSelfWrite(stdPath)
-                        self?.emitWorkspaceEvent(["reqId": reqId, "ok": true, "path": stdPath])
-                    }
-                } catch {
-                    let msg = error.localizedDescription
-                    DispatchQueue.main.async {
-                        self?.emitWorkspaceEvent(["reqId": reqId, "ok": false, "error": msg])
+                let result = Result { try FormaRevision.replace(bytes, at: url, expected: expected) }
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    self.fileWatcher.endWrite(url.path)
+                    switch result {
+                    case .success(let written):
+                        self.conflicts.removeValue(forKey: url.path)
+                        self.revisions[url.path] = written
+                        self.emitWorkspaceEvent(["reqId": reqId, "ok": true, "path": url.path])
+                    case .failure(is FormaRevision.Conflict):
+                        self.conflicts[url.path] = FormaRevision(url)
+                        self.emitWorkspaceEvent(["reqId": reqId, "ok": false, "conflict": true])
+                        guard expected != nil else { return }
+                        self.webView.callAsyncJavaScript(
+                            "window.__formaExternalFileChanged?.(filePath)", arguments: ["filePath": path],
+                            in: nil, in: .page
+                        ) { _ in }
+                    case .failure(let error):
+                        self.emitWorkspaceEvent(["reqId": reqId, "ok": false, "error": error.localizedDescription])
                     }
                 }
             }
@@ -1750,6 +1732,7 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
             let targetURL = folder.appendingPathComponent(cleanName)
             do {
                 try Data(content.utf8).write(to: targetURL, options: .withoutOverwriting)
+                revisions[targetURL.path] = FormaRevision(targetURL)
                 emitWorkspaceEvent([
                     "reqId": reqId,
                     "ok": true,
@@ -1785,16 +1768,21 @@ final class FormaWindowController: NSObject, NSWindowDelegate, WKNavigationDeleg
 
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let targetURL = panel.url else { report(["cancelled": true]); return }
+            let path = FormaIndexConfig.canonicalPath(targetURL.path) ?? targetURL.standardizedFileURL.path
+            self.fileWatcher.beginWrite(path)
             DispatchQueue.global(qos: .userInitiated).async {
                 do {
                     try data.write(to: targetURL, options: .atomic)
                     DispatchQueue.main.async {
+                        self.fileWatcher.endWrite(path)
                         self.fileGrants.rememberFile(targetURL)
+                        self.revisions[FormaIndexConfig.canonicalPath(targetURL.path) ?? path] = FormaRevision(targetURL)
                         report(["path": targetURL.standardizedFileURL.path])
                     }
                 } catch {
                     let msg = error.localizedDescription
                     DispatchQueue.main.async {
+                        self.fileWatcher.endWrite(path)
                         report(["error": msg])
                         let alert = NSAlert()
                         alert.messageText = "Could not save file"

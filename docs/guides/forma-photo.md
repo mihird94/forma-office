@@ -60,7 +60,7 @@ Original source files on disk are **never modified** — edits and preserved cam
 Expand **RAW, optics and metadata** in Develop to process the preserved original inside Forma Photo's half-float linear Display P3 Metal `CIRAWFilter` pipeline:
 
 * Adjust **Source exposure**, **Source temperature/tint shift**, **Manual lens distortion** (Brown-Conrady radial model with automatic corner fill), **RAW luminance/color noise**, **Camera lens correction**, and **RAW highlight recovery** (macOS 26+).
-* **Include Develop edits (checked by default):** 16-bit Display P3 / Source ICC TIFF/PNG and **10-bit HLG HDR HEIC** exports run Develop **Light**, **Color**, **Tone Curves**, **1D/3D `.cube` LUTs**, **Monochrome**, **Detail** (Sharpness / Texture / Clarity / Dehaze / NR), **Vignette**, **Selective Masks**, and **Crop/Straighten** natively in Metal Core Image! *(HSL Color Mixer, Color Wheels, Perspective keystone, Film Grain, and Spot Heal still render in the SDR pipeline — use **Export PNG…** or **Export PSD…** to bake those, or **Add rendered layer** to bring a RAW render into Compose.)*
+* **Include Develop edits (checked by default):** 16-bit Display P3 / Source ICC TIFF/PNG and **10-bit HLG HDR HEIC** exports run Develop **Light**, **Color**, **Tone Curves**, **1D/3D `.cube` LUTs**, **Monochrome**, **Detail** (Sharpness / Texture / Clarity / Dehaze / NR), **Vignette**, **Selective Masks**, and **Crop/Straighten** natively in Metal Core Image! *(HSL Color Mixer, Color Wheels, Perspective keystone, Film Grain, and Spot Heal still render in the SDR pipeline — use **Export image…** or **Export PSD…** to bake those, or **Add rendered layer** to bring a RAW render into Compose.)*
 * **Privacy-first metadata:** GPS location and IPTC personal identifiers are **stripped by default** on export unless you uncheck **Remove location**, or strip all camera metadata in one click.
 
 ---
@@ -88,3 +88,7 @@ Expand **RAW, optics and metadata** in Develop to process the preserved original
 | `⌘⇧E` / `⌘⇧C` | Export PNG… / Copy PNG to clipboard |
 | `⌘Z` / `⇧⌘Z` | Undo / Redo |
 | `Esc` | Cancel white-balance picker, crop/mask drag, or help dialog |
+
+## Project conflicts
+
+**Save Project** writes an editable .fphoto. **Export image** produces a PNG. When a project opened in the native app changes in another window, saving to the same location offers **Save a Copy**, **Cancel** or **Overwrite**. A separate copy becomes the current save destination. Check the window title before saving again.

@@ -1,3 +1,4 @@
+import { reviewDeck } from '../../utils/exportReview';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
@@ -265,6 +266,7 @@ interface SlidesAppProps {
   deck: PresentationData;
   onChangeDeck: (updated: PresentationData) => void;
   onImportDeckFile: (file: File) => void;
+  canvasChoices?: Array<{ id: string; title: string }>;
   onRefreshLinkedCanvas?: (canvasId: string) => { src: string; title: string } | null;
   onNotify: (msg: string) => void;
 }
@@ -410,6 +412,7 @@ export const SlidesApp: React.FC<SlidesAppProps> = ({
   onChangeDeck,
   onImportDeckFile,
   onRefreshLinkedCanvas,
+  canvasChoices = [],
   onNotify,
 }) => {
   const [activeSlideIdx, setActiveSlideIdx] = useState(() => {
@@ -1143,6 +1146,7 @@ export const SlidesApp: React.FC<SlidesAppProps> = ({
   }, [presenting, handleAddImageFile]);
 
   const handleExportDeck = async (fmt: 'pptx' | 'odp' | 'pdf') => {
+    if (!await reviewDeck(deck, fmt)) return;
     const safe = deck.title.replace(/[^a-zA-Z0-9._ -]/g, '_') || 'Presentation';
     try {
       let savedPath: string | undefined;
@@ -1271,6 +1275,23 @@ export const SlidesApp: React.FC<SlidesAppProps> = ({
 
         {/* Center Stage + Speaker Notes */}
         <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          {selectedElement?.kind === 'image' && canvasChoices.length > 0 && (
+            <label className="no-print flex items-center gap-2 px-4 py-2 text-xs bg-slate-50">
+              Relink selected image
+              <select className="max-w-xs border rounded p-1" value={selectedElement.linkedCanvasId ?? ''}
+                onChange={event => {
+                  const id = event.target.value;
+                  const fresh = id ? onRefreshLinkedCanvas?.(id) : null;
+                  if (id && !fresh) return onNotify('Canvas unavailable');
+                  updateActiveSlide(slide => ({ ...slide, elements: slide.elements.map(el =>
+                    el.id === selectedElement.id ? { ...el, linkedCanvasId: id || undefined,
+                      linkedCanvasTitle: fresh?.title, src: fresh?.src ?? el.src } : el) }));
+                }}>
+                <option value="">Static image</option>
+                {canvasChoices.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+              </select>
+            </label>
+          )}
           {linkedCanvasesOnSlide.length > 0 && (
             <div className="no-print bg-cyan-50/95 border-b border-cyan-200 px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-900">
               <div className="flex items-center gap-2 min-w-0">

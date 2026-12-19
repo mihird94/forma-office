@@ -39,3 +39,7 @@ Forma Sheets computes dependencies through an **incremental Directed Acyclic Gra
 ## Creating Spreadsheets from AI Assistants (MCP)
 
 When connected to `mcp/forma-mcp`, agents can generate styled multi-sheet `.xlsx` or `.csv` files directly into your watched folders via `forma_create_sheet`, including real `=...` formulas and auto-sized columns, then open them immediately in **Forma Sheets**.
+
+## Choosing a format
+
+For CSV and TSV, Forma exports the active sheet and writes formula results as values. When you have formulas or multiple sheets, choose **Save XLSX** to keep them. Cancel returns to the workbook without writing a file.

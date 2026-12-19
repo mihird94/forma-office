@@ -81,3 +81,7 @@ claude mcp add --transport stdio forma -- node "$PWD/mcp/forma-mcp/index.mjs"
 | `forma_create_canvas` | Writes `.fcanvas` / `.excalidraw` diagrams from Mermaid flowcharts or starter templates (`architecture`, `mindmap`, `kanban`, `blank`). |
 
 *(All MCP file operations enforce canonical `realpath` watched-folder scoping and reject hidden paths or symlink escapes. See [mcp/forma-mcp/README.md](../../mcp/forma-mcp/README.md) for advanced env flags.)*
+
+## Search results
+
+The launcher shows keyword matches while the hybrid search finishes. If the hybrid pass fails, useful keyword matches stay on screen. If the backend reports a failure and no keyword results are available, the launcher shows **Search unavailable**. An empty successful search reports no matches.

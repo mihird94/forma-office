@@ -14,6 +14,7 @@ import {
   openFormulaToExcelFormula,
 } from '../engine/spreadsheet/formats/odsCodec';
 import {
+  delimitedDownload,
   exportSheetToDelimited,
   importWorkbookFromDelimited,
 } from '../engine/spreadsheet/formats/csvCodec';
@@ -106,6 +107,13 @@ describe('Spreadsheet Open Formats Interoperability (.xlsx, .ods, .csv)', () => 
     expect(importedEval[imported.sheets[0].id].F8.value).toBe(
       origEval[orig.sheets[0].id].F8.value
     );
+  });
+
+  it('keeps TSV data, filename and download type consistent', () => {
+    const wb = importWorkbookFromDelimited('Item\tNote\r\nA,B\tBasic', 'items.tsv', '\t');
+    expect(delimitedDownload(wb, wb.activeSheetId, 'items', 'tsv')).toEqual({
+      text: 'Item\tNote\r\nA,B\tBasic', filename: 'items.tsv', mime: 'text/tab-separated-values;charset=utf-8',
+    });
   });
 
   it('round-trips RFC 4180 CSV with commas and quotes', () => {

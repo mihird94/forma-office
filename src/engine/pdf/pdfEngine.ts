@@ -319,6 +319,9 @@ export async function bakeAnnotationsIntoPdf(
   annotations: PdfAnnotation[]
 ): Promise<Uint8Array> {
   if (annotations.length === 0) return bytes;
+  if (annotations.some(ann => ann.type === 'redact')) {
+    throw new Error('Apply or remove pending redactions before saving or exporting.');
+  }
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -362,21 +365,6 @@ export async function bakeAnnotationsIntoPdf(
         height: rh,
         color: rgb(c.r, c.g, c.b),
         opacity: 0.35,
-      });
-    } else if (ann.type === 'redact') {
-      const p1 = toPdfPt(ann.x, ann.y);
-      const p2 = toPdfPt(ann.x + ann.width, ann.y + ann.height);
-      const rx = Math.min(p1.x, p2.x);
-      const ry = Math.min(p1.y, p2.y);
-      const rw = Math.abs(p2.x - p1.x);
-      const rh = Math.abs(p2.y - p1.y);
-      page.drawRectangle({
-        x: rx,
-        y: ry,
-        width: rw,
-        height: rh,
-        color: rgb(0, 0, 0),
-        opacity: 1,
       });
     } else if (ann.type === 'text') {
       const pt = toPdfPt(ann.x, ann.y);
@@ -509,13 +497,7 @@ export async function fillPdfFormFields(
   return doc.save();
 }
 
-/**
- * Permanently apply redactions to a PDF.
- * When `rasterizedPages` is provided (from browser/WebKit HiDPI canvas rasterization with opaque black
- * redaction boxes painted over the rendered page), each redacted page is replaced with a clean flattened
- * image page — stripping all underlying selectable/copyable text streams underneath the redacted regions.
- * In headless/Node environments without canvas rasterization, falls back to opaque black pdf-lib overlays.
- */
+/** Never substitute an overlay for a missing rendered page. */
 export async function applyRedactionsToPdf(
   bytes: Uint8Array,
   redactions: PdfRedactAnnotation[],
@@ -523,32 +505,26 @@ export async function applyRedactionsToPdf(
 ): Promise<Uint8Array> {
   if (redactions.length === 0) return bytes;
 
-  if (rasterizedPages && rasterizedPages.size > 0) {
-    const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-    const outDoc = await PDFDocument.create();
-    const total = srcDoc.getPageCount();
-    const fallbackRedactions: PdfRedactAnnotation[] = [];
-
-    for (let i = 0; i < total; i++) {
-      const flat = rasterizedPages.get(i);
-      if (flat) {
-        const png = await outDoc.embedPng(flat.pngBytes);
-        const page = outDoc.addPage([flat.width, flat.height]);
-        page.drawImage(png, { x: 0, y: 0, width: flat.width, height: flat.height });
-      } else {
-        const [copied] = await outDoc.copyPages(srcDoc, [i]);
-        outDoc.addPage(copied);
-        for (const r of redactions) {
-          if (r.pageIndex === i) fallbackRedactions.push(r);
-        }
-      }
+  const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const total = srcDoc.getPageCount();
+  const marked = new Set(redactions.map(r => r.pageIndex));
+  for (const index of marked) {
+    if (!Number.isInteger(index) || index < 0 || index >= total || !rasterizedPages?.has(index)) {
+      throw new Error(`Could not render page ${index + 1}. No redactions applied.`);
     }
-
-    const intermediate = await outDoc.save();
-    return fallbackRedactions.length > 0
-      ? bakeAnnotationsIntoPdf(intermediate, fallbackRedactions)
-      : intermediate;
   }
 
-  return bakeAnnotationsIntoPdf(bytes, redactions);
+  const outDoc = await PDFDocument.create();
+  for (let i = 0; i < total; i++) {
+    if (marked.has(i)) {
+      const flat = rasterizedPages!.get(i)!;
+      const png = await outDoc.embedPng(flat.pngBytes);
+      const page = outDoc.addPage([flat.width, flat.height]);
+      page.drawImage(png, { x: 0, y: 0, width: flat.width, height: flat.height });
+    } else {
+      const [copied] = await outDoc.copyPages(srcDoc, [i]);
+      outDoc.addPage(copied);
+    }
+  }
+  return outDoc.save();
 }

@@ -25,6 +25,7 @@ export interface OpenTabItem {
   id: string;
   kind: WorkspaceFileKind;
   title: string;
+  nativePath?: string;
 }
 
 interface AppHeaderProps {

@@ -38,7 +38,7 @@ function partText(doc?: XMLDocument): string | undefined {
     .join('\n').trim() || undefined;
 }
 
-export async function readDocxLayout(bytes: ArrayBuffer): Promise<{ bytes: ArrayBuffer; pageText: PageText }> {
+export async function readDocxLayout(bytes: ArrayBuffer): Promise<{ bytes: ArrayBuffer; pageText: PageText; zip: FastZip }> {
   const zip = FastZip.load(bytes);
   const documentRel = relationships(readXml(zip, '_rels/.rels')).find((rel) =>
     rel.getAttribute('Type')?.endsWith('/officeDocument') && rel.getAttribute('TargetMode') !== 'External'
@@ -47,7 +47,7 @@ export async function readDocxLayout(bytes: ArrayBuffer): Promise<{ bytes: Array
   const document = readXml(zip, documentPath);
   const ns = document?.documentElement.namespaceURI;
   const pageText: PageText = {};
-  if (!document || !ns) return { bytes, pageText };
+  if (!document || !ns) return { bytes, pageText, zip };
 
   // Forma has one page layout. Load the first section's default header and footer.
   const section = document.getElementsByTagNameNS(ns, 'sectPr')[0];
@@ -85,7 +85,7 @@ export async function readDocxLayout(bytes: ArrayBuffer): Promise<{ bytes: Array
     inserted = true;
   }
 
-  if (!inserted) return { bytes, pageText };
+  if (!inserted) return { bytes, pageText, zip };
   zip.writeText(documentPath, new XMLSerializer().serializeToString(document));
-  return { bytes: zip.toArrayBuffer(), pageText };
+  return { bytes: zip.toArrayBuffer(), pageText, zip };
 }

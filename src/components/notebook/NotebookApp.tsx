@@ -1,3 +1,4 @@
+import { handleLineComment } from './lineComment';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
@@ -148,31 +149,6 @@ function parseFormaTable(raw: unknown): FormaTablePayload | null {
   };
 }
 
-/** Normalize SQL cells as nbformat-v4.5-compatible `code` cells prefixed with `%%sql` on export/save. */
-function prepareNotebookForExport(nb: NotebookData): NotebookData {
-  if (!nb.cells.some((c) => c.cell_type === 'sql')) return nb;
-  return {
-    ...nb,
-    cells: nb.cells.map((c) => {
-      if (c.cell_type !== 'sql') return c;
-      const trimmed = c.source.trimStart();
-      const source = trimmed.startsWith('%%sql') ? c.source : `%%sql\n${c.source}`;
-      return {
-        ...c,
-        cell_type: 'code',
-        source,
-        metadata: {
-          ...c.metadata,
-          forma: {
-            ...(c.metadata?.forma as Record<string, unknown> | undefined),
-            cellKind: 'sql',
-          },
-        },
-      };
-    }),
-  };
-}
-
 const SqlCodeEditor: React.FC<{
   value: string;
   theme: ReadingTheme;
@@ -198,6 +174,7 @@ const SqlCodeEditor: React.FC<{
       : 'bg-teal-50/50 border-teal-200/70 text-teal-500/80';
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (handleLineComment(e, '--', onChange)) return;
     if (e.key === 'Enter' && e.shiftKey) {
       e.preventDefault();
       onRunAdvance();
@@ -783,14 +760,14 @@ export const NotebookApp: React.FC<NotebookAppProps> = ({
     const nb = nbRef.current;
     if (!nb.nativePath) return;
     try {
-      const ok = await writeWorkspaceFile(nb.nativePath, exportNotebookToIpynb(prepareNotebookForExport(nb)));
+      const ok = await writeWorkspaceFile(nb.nativePath, exportNotebookToIpynb(nb));
       if (ok) {
         onNotify(`Saved ${nb.nativePath.split('/').pop()}`);
       } else {
         onNotify('Could not save notebook to disk');
       }
     } catch (err) {
-      onNotify(`Save failed: ${(err as Error).message}`);
+      onNotify((err as Error).message);
     }
   }, [onNotify]);
 
@@ -897,14 +874,13 @@ export const NotebookApp: React.FC<NotebookAppProps> = ({
   const handleExport = async (fmt: 'ipynb' | 'py' | 'md') => {
     try {
     const safe = notebook.title.replace(/[^a-zA-Z0-9._ -]/g, '_') || 'Notebook';
-    const exportNb = prepareNotebookForExport(notebook);
     let savedPath: string | undefined;
     if (fmt === 'ipynb') {
-      savedPath = await triggerFileDownload(exportNotebookToIpynb(exportNb), `${safe}.ipynb`, 'application/x-ipynb+json');
+      savedPath = await triggerFileDownload(exportNotebookToIpynb(notebook), `${safe}${notebook.nativePath ? " copy" : ""}.ipynb`, 'application/x-ipynb+json');
     } else if (fmt === 'py') {
-      savedPath = await triggerFileDownload(exportNotebookToPython(exportNb), `${safe}.py`, 'text/x-python;charset=utf-8');
+      savedPath = await triggerFileDownload(exportNotebookToPython(notebook), `${safe}.py`, 'text/x-python;charset=utf-8');
     } else {
-      savedPath = await triggerFileDownload(exportNotebookToMarkdown(exportNb), `${safe}.md`, 'text/markdown;charset=utf-8');
+      savedPath = await triggerFileDownload(exportNotebookToMarkdown(notebook), `${safe}.md`, 'text/markdown;charset=utf-8');
     }
     if (wasNativeSaveCancelled(savedPath)) return;
     onNotify(`Saved ${savedPath ? savedPath.split('/').pop() : `${safe}.${fmt}`}`);
@@ -1718,6 +1694,11 @@ export const NotebookApp: React.FC<NotebookAppProps> = ({
           <span>
             Mode: <strong className="text-slate-700 capitalize">{viewMode}</strong>
           </span>
+          {notebook.nativePath && (
+            <span className="truncate max-w-[220px]" title={notebook.nativePath}>
+              File: {notebook.nativePath.split('/').pop()}
+            </span>
+          )}
           {(notebook.nativePath || labFolder?.rootPath) && (
             <span
               className="hidden xl:inline font-mono text-[10px] text-slate-400 truncate max-w-[260px]"

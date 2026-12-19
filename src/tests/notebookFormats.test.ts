@@ -7,7 +7,7 @@ import {
   exportNotebookToPython,
   importNotebookFromIpynb,
 } from '../engine/notebook/ipynbCodec';
-import { createNotebookFromTemplate } from '../engine/notebook/notebookTemplates';
+import { createBlankNotebook, createNotebookFromTemplate, renameNotebook } from '../engine/notebook/notebookTemplates';
 import { renderMathMarkdown } from '../engine/notebook/mathMarkdown';
 import { highlightPythonToHtml, tokenizePython } from '../engine/notebook/pythonHighlight';
 import {
@@ -17,6 +17,26 @@ import {
 } from '../engine/notebook/cellGraph';
 
 describe('Forma Lab (.ipynb nbformat v4.5, KaTeX, Python Kernel)', () => {
+  it('keeps a renamed title across disk saves without replacing custom headings', () => {
+    const nb = createBlankNotebook('Original');
+    const renamed = renameNotebook(nb, 'My notes');
+    expect(renamed.cells[0].source).toBe(nb.cells[0].source.replace('Original', 'My notes'));
+    expect(importNotebookFromIpynb(exportNotebookToIpynb(renamed), 'Original.ipynb').title).toBe('My notes');
+    nb.cells[0].source = '# Original research';
+    expect(renameNotebook(nb, 'New').cells[0].source).toBe('# Original research');
+  });
+
+  it('preserves SQL cells and outputs through the shared save and export paths', () => {
+    const nb = createBlankNotebook();
+    nb.cells = [{ id: 'query', cell_type: 'sql', source: 'SELECT 1', execution_count: 1,
+      outputs: [{ output_type: 'stream', name: 'stdout', text: '1' }] }];
+    const data = exportNotebookToIpynb(nb);
+    expect(JSON.parse(data).cells[0].cell_type).toBe('code');
+    expect(importNotebookFromIpynb(data).cells[0]).toMatchObject(nb.cells[0]);
+    expect(exportNotebookToMarkdown(nb)).toContain('sql\nSELECT 1');
+    expect(exportNotebookToPython(nb)).toContain('# SELECT 1');
+  });
+
   it('round-trips .ipynb preserving code, markdown, outputs, images, HTML tables, and metadata', () => {
     const nb = createNotebookFromTemplate('grad');
     nb.cells[1].execution_count = 3;

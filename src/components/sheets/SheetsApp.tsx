@@ -1,3 +1,4 @@
+import { sheetFormat } from '../../utils/exportReview';
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Code2, Play, X } from 'lucide-react';
 import {
@@ -34,6 +35,7 @@ import {
   updateSheetCell,
 } from '../../engine/spreadsheet/workbookOps';
 import {
+  delimitedDownload,
   exportSheetToDelimited,
   importWorkbookFromDelimited,
   parseDelimitedRows,
@@ -720,6 +722,9 @@ export const SheetsApp = forwardRef<SpreadsheetEditorHandle, SheetsAppProps>(({
 
   const handleExport = async (format: SpreadsheetExportFormat) => {
     const snapWb = flushPendingEdit();
+    const reviewed = await sheetFormat(snapWb, format);
+    if (!reviewed) return;
+    format = reviewed;
     const safeName = snapWb.title.replace(/[^a-zA-Z0-9._ -]/g, '_') || 'Workbook';
     try {
       let savedPath: string | undefined;
@@ -739,16 +744,9 @@ export const SheetsApp = forwardRef<SpreadsheetEditorHandle, SheetsAppProps>(({
           `${safeName}.ods`,
           'application/vnd.oasis.opendocument.spreadsheet'
         );
-      } else if (format === 'csv') {
-        const csv = exportSheetToDelimited(snapWb, activeSheet.id, ',');
-        savedPath = await triggerFileDownload(csv, `${safeName}.csv`, 'text/csv;charset=utf-8');
       } else {
-        const tsv = exportSheetToDelimited(snapWb, activeSheet.id, '\t');
-        savedPath = await triggerFileDownload(
-          tsv,
-          `${safeName}.tsv`,
-          'text/tab-separated-values;charset=utf-8'
-        );
+        const download = delimitedDownload(snapWb, activeSheet.id, safeName, format);
+        savedPath = await triggerFileDownload(download.text, download.filename, download.mime);
       }
       if (wasNativeSaveCancelled(savedPath)) return;
       onNotify(`Saved ${savedPath ? savedPath.split('/').pop() : `${safeName}.${format}`}`);

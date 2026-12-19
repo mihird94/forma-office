@@ -1,3 +1,4 @@
+import { reviewDocument } from '../../utils/exportReview';
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Extension } from '@tiptap/core';
 import { EditorContent, useEditor } from '@tiptap/react';
@@ -356,6 +357,7 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
   );
   const [showComments, setShowComments] = useState(false);
   const [showVisualsTray, setShowVisualsTray] = useState(true);
+  const quoteOccurrence = useRef(0);
   const [selectedQuote, setSelectedQuote] = useState('');
   const [pendingPin, setPendingPin] = useState<DocComment['pin']>();
   const [selectedComment, setSelectedComment] = useState<string>();
@@ -567,7 +569,9 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
       if (from !== to) {
         const snippet = ed.state.doc.textBetween(from, to, ' ').trim();
         if (snippet) {
-          setSelectedQuote(snippet.slice(0, 240));
+          const quote = snippet.slice(0, 240);
+          quoteOccurrence.current = ed.state.doc.textBetween(0, from, '').split(quote).length - 1;
+          setSelectedQuote(quote);
         }
       }
     },
@@ -851,6 +855,7 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
 
   const handleExport = async (format: DocumentExportFormat) => {
     const snapshot = flushPendingHtml(editor);
+    if (!await reviewDocument(snapshot, format)) return;
     const safeName = snapshot.title.replace(/[^a-zA-Z0-9._ -]/g, '_') || 'Document';
     try {
       let savedPath: string | undefined;
@@ -908,6 +913,7 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
             ? 'html'
             : 'docx');
 
+    if (snapshot.nativePath && isNativeWorkspaceAvailable() && !await reviewDocument(snapshot, fmt)) return;
     if (fmt === 'md' && snapshot.nativePath && isNativeWorkspaceAvailable()) {
       const mdOut = snapshot.markdownSource ?? exportDocumentToMarkdown(snapshot);
       const ok = await writeWorkspaceFile(snapshot.nativePath, mdOut);
@@ -963,6 +969,7 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
       author: payload.author,
       text: payload.text,
       quote: payload.quote,
+      occurrence: payload.quote === selectedQuote ? quoteOccurrence.current : undefined,
       pin: payload.pin,
       resolved: false,
       createdAt: Date.now(),
@@ -1171,7 +1178,7 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
           onChangeViewMode={handleChangeViewMode}
           sourceFormat={doc.sourceFormat}
           nativePath={doc.nativePath}
-          onSavePrimary={() => void handleSavePrimary()}
+          onSavePrimary={() => void handleSavePrimary().catch(err => onNotify(err.message))}
           showFindReplace={showFindReplace}
           onToggleFindReplace={() => setShowFindReplace((v) => !v)}
           readingTheme={readingTheme}
@@ -1241,7 +1248,7 @@ export const DocsApp = forwardRef<DocumentEditorHandle, DocsAppProps>(({
           comments={comments}
           selectedComment={selectedComment}
           nativePath={doc.nativePath}
-          onSavePrimary={() => void handleSavePrimary()}
+          onSavePrimary={() => void handleSavePrimary().catch(err => onNotify(err.message))}
           onExport={handleExport}
           onPrintPdf={triggerPrintPdf}
           showComments={showComments}

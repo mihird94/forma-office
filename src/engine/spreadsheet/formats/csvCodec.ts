@@ -3,6 +3,14 @@ import { coordToAddress, parseAddress } from '../address';
 import { evaluateWorkbook } from '../formulaEngine';
 import { uid } from '../workbookOps';
 
+export function delimitedDownload(workbook: WorkbookData, sheetId: string, name: string, format: 'csv' | 'tsv') {
+  return {
+    text: exportSheetToDelimited(workbook, sheetId, format === 'tsv' ? '\t' : ','),
+    filename: `${name}.${format}`,
+    mime: format === 'tsv' ? 'text/tab-separated-values;charset=utf-8' : 'text/csv;charset=utf-8',
+  };
+}
+
 /** RFC 4180 CSV/TSV serializer */
 export function exportSheetToDelimited(
   workbook: WorkbookData,

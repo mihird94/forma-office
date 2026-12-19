@@ -58,6 +58,9 @@ export interface CanvasElement {
   roughness?: 0 | 1;
   opacity?: number;
   src?: string;
+  angle?: number;
+  scale?: [number, number];
+  crop?: { x: number; y: number; width: number; height: number; naturalWidth: number; naturalHeight: number };
   locked?: boolean;
 }
 

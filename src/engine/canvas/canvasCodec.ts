@@ -147,6 +147,24 @@ export interface CanvasBounds {
   height: number;
 }
 
+function imageGeometry(raw: Record<string, unknown>) {
+  const geometry: Pick<CanvasElement, 'angle' | 'scale' | 'crop'> = {};
+  if (typeof raw.angle === 'number' && Number.isFinite(raw.angle)) geometry.angle = raw.angle;
+  if (Array.isArray(raw.scale)) geometry.scale = [raw.scale[0] === -1 ? -1 : 1, raw.scale[1] === -1 ? -1 : 1];
+  const crop = raw.crop as CanvasElement['crop'];
+  if (crop && [crop.x, crop.y, crop.width, crop.height, crop.naturalWidth, crop.naturalHeight].every(Number.isFinite)
+      && crop.width > 0 && crop.height > 0 && crop.naturalWidth > 0 && crop.naturalHeight > 0) {
+    geometry.crop = crop;
+  }
+  return geometry;
+}
+
+export function imageTransform(el: CanvasElement) {
+  const x = el.x + el.width / 2;
+  const y = el.y + el.height / 2;
+  return `translate(${x} ${y}) rotate(${(el.angle ?? 0) * 180 / Math.PI}) scale(${el.scale?.[0] ?? 1} ${el.scale?.[1] ?? 1}) translate(${-x} ${-y})`;
+}
+
 export function computeElementBounds(elements: CanvasElement[]): CanvasBounds {
   if (elements.length === 0) {
     return { minX: 0, minY: 0, maxX: 800, maxY: 600, width: 800, height: 600 };
@@ -179,6 +197,14 @@ export function computeElementBounds(elements: CanvasElement[]): CanvasBounds {
         include(el.x + pt.x, el.y + pt.y);
       }
     } else {
+      if (el.kind === 'image' && el.angle) {
+        const cos = Math.abs(Math.cos(el.angle)), sin = Math.abs(Math.sin(el.angle));
+        const dx = (cos * el.width + sin * el.height) / 2;
+        const dy = (cos * el.height + sin * el.width) / 2;
+        include(el.x + el.width / 2 - dx, el.y + el.height / 2 - dy);
+        include(el.x + el.width / 2 + dx, el.y + el.height / 2 + dy);
+        continue;
+      }
       const x1 = Math.min(el.x, el.x + el.width);
       const y1 = Math.min(el.y, el.y + el.height);
       const x2 = Math.max(el.x, el.x + el.width);
@@ -431,6 +457,7 @@ function normalizeElement(raw: Record<string, unknown>): CanvasElement | null {
     el.opacity = raw.opacity > 1 ? Math.min(1, raw.opacity / 100) : Math.max(0, raw.opacity);
   }
   if (typeof raw.src === 'string') el.src = raw.src;
+  if (el.kind === 'image') Object.assign(el, imageGeometry(raw));
   if (typeof raw.locked === 'boolean') el.locked = raw.locked;
   return el;
 }
@@ -487,7 +514,13 @@ export function importCanvasFromFcanvas(jsonText: string, filename?: string): Ca
 // 2. Excalidraw v2 Codec
 // ============================================================================
 
+const embeddedImage = /^data:(image\/(?:png|jpeg|gif|webp));base64,[a-z0-9+/]+=*$/i;
+
 interface ExcalidrawElement {
+  crop?: CanvasElement['crop'];
+  fileId?: string;
+  status?: 'saved';
+  scale?: [number, number];
   id: string;
   type: string;
   x: number;
@@ -558,10 +591,11 @@ function nearestAnchorForPoint(target: CanvasElement, pt: CanvasPoint): CanvasAn
 export function exportCanvasToExcalidraw(canvas: CanvasData): string {
   const now = Date.now();
   const out: ExcalidrawElement[] = [];
+  const files: Record<string, { id: string; mimeType: string; dataURL: string; created: number }> = {};
+  const imageIds = new Map<string, string>();
 
   for (let i = 0; i < canvas.elements.length; i++) {
     const el = canvas.elements[i];
-    if (el.kind === 'image') continue; // Excalidraw binary files map not needed for basic vector export
 
     const base: ExcalidrawElement = {
       id: el.id,
@@ -591,7 +625,16 @@ export function exportCanvasToExcalidraw(canvas: CanvasData): string {
       locked: Boolean(el.locked),
     };
 
-    if (el.kind === 'rect') {
+    if (el.kind === 'image') {
+      const dataURL = el.src ?? '';
+      const mimeType = embeddedImage.exec(dataURL)?.[1];
+      if (!mimeType) throw new Error('Unsupported Excalidraw image. Save as .fcanvas to keep all images.');
+      const fileId = imageIds.get(dataURL) ?? `image_${el.id}`;
+      imageIds.set(dataURL, fileId);
+      files[fileId] = { id: fileId, mimeType, dataURL, created: now };
+      Object.assign(base, { type: 'image', fileId, status: 'saved', scale: el.scale ?? [1, 1],
+        angle: el.angle ?? 0, crop: el.crop ?? null });
+    } else if (el.kind === 'rect') {
       base.type = 'rectangle';
     } else if (el.kind === 'roundRect' || el.kind === 'sticky') {
       base.type = 'rectangle';
@@ -700,7 +743,7 @@ export function exportCanvasToExcalidraw(canvas: CanvasData): string {
         viewBackgroundColor: canvas.theme === 'dark' ? '#0f172a' : '#ffffff',
         gridSize: canvas.background === 'grid' ? 20 : null,
       },
-      files: {},
+      files,
     },
     null,
     2
@@ -710,6 +753,7 @@ export function exportCanvasToExcalidraw(canvas: CanvasData): string {
 export function importCanvasFromExcalidraw(jsonText: string, filename?: string): CanvasData {
   const parsed = JSON.parse(jsonText) as {
     elements?: Array<Record<string, unknown>>;
+    files?: Record<string, { dataURL?: unknown }>;
     appState?: { viewBackgroundColor?: string; gridSize?: number | null };
   };
   const now = Date.now();
@@ -744,7 +788,9 @@ export function importCanvasFromExcalidraw(jsonText: string, filename?: string):
     }
 
     let kind: CanvasElementKind | null = null;
-    if (type === 'rectangle') {
+    if (type === 'image') {
+      kind = 'image';
+    } else if (type === 'rectangle') {
       kind = item.roundness ? 'roundRect' : 'rect';
     } else if (type === 'diamond') {
       kind = 'diamond';
@@ -794,7 +840,15 @@ export function importCanvasFromExcalidraw(jsonText: string, filename?: string):
       locked: Boolean(item.locked),
     };
 
-    if (kind === 'text') {
+    if (kind === 'image') {
+      const src = typeof item.fileId === 'string' ? parsed.files?.[item.fileId]?.dataURL : undefined;
+      if (typeof src !== 'string' || !embeddedImage.test(src)) {
+        throw new Error('Missing or unsupported embedded Excalidraw image.');
+      }
+      el.src = src;
+      Object.assign(el, imageGeometry(item));
+      if (bound) Object.assign(el, bound);
+    } else if (kind === 'text') {
       el.text = typeof item.text === 'string' ? item.text : '';
       el.fontSize = typeof item.fontSize === 'number' ? item.fontSize : 18;
       el.fontFamily = mapFontFamilyFromExcalidraw(item.fontFamily);
@@ -1562,8 +1616,10 @@ export function exportCanvasToSvg(canvas: CanvasData): string {
     }
 
     if (el.kind === 'image' && el.src) {
+      const crop = el.crop;
+      const view = crop ? `viewBox="${crop.x} ${crop.y} ${crop.width} ${crop.height}" preserveAspectRatio="none"` : '';
       bodyParts.push(
-        `  <image opacity="${opacity}" href="${escapeXml(el.src)}" x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" preserveAspectRatio="xMidYMid meet" />`
+        `<g opacity="${opacity}" transform="${imageTransform(el)}"><svg x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" ${view} overflow="hidden"><image href="${escapeXml(el.src)}" width="${crop?.naturalWidth ?? el.width}" height="${crop?.naturalHeight ?? el.height}" /></svg></g>`
       );
     }
   }

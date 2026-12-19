@@ -1,3 +1,4 @@
+import { handleLineComment } from './lineComment';
 import React, { useMemo, useRef } from 'react';
 import { highlightPythonToHtml } from '../../engine/notebook/pythonHighlight';
 import { ReadingTheme } from '../common/ReadingModePicker';
@@ -56,6 +57,7 @@ export const PythonCodeEditor: React.FC<PythonCodeEditorProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (handleLineComment(e, '#', onChange)) return;
     if (e.key === 'Enter' && e.shiftKey) {
       e.preventDefault();
       onRunAdvance();

@@ -59,3 +59,9 @@ Opening an `.html` file in Forma Docs launches an isolated **Live HTML Review** 
 4. **Convert to Editable Doc:** Click **Convert to Editable Doc** to extract static text, headings, tables, and structure into an editable Forma Docs document.
 
 > Note: Saving review pins writes cleanly inside `.html` so the background indexer can surface your review comments in Forma Search and `forma_search`.
+
+## Reviewing a Word document
+
+When you save a DOCX with unresolved comments, Forma shows the count before writing. Text comments keep the author, quoted range and resolution state. A missing quote becomes a point comment. Visual pins lose their coordinates in Word. Use the original HTML review file to keep pin positions.
+
+A linked Canvas diagram travels as an image in DOCX. Reopen it in the same Forma workspace and use **Refresh Canvas** to retrieve the latest board. Other editors can display the image without access to your workspace.

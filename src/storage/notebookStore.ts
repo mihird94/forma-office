@@ -7,7 +7,8 @@ import {
   PythonEnvInfo,
   WorkspaceTreeNode,
 } from '../types/notebook';
-import { bytesToBase64 } from './workspaceStore';
+import { fileChoice } from '../utils/fileChoice';
+import { bytesToBase64, triggerFileDownload } from './workspaceStore';
 
 export const NOTEBOOKS_KEY = 'forma_office_notebooks_v1';
 export const LAB_FOLDER_KEY = 'forma_lab_folder_path_v1';
@@ -341,17 +342,43 @@ export async function readWorkspaceFile(
   };
 }
 
-export async function writeWorkspaceFile(path: string, content: string): Promise<boolean> {
-  const res = await sendWorkspaceRequest({ action: 'writeFile', path, content }, 15000);
-  return Boolean(res.ok);
+export async function reloadRevision(path: string, action: 'beginReload' | 'acceptReload') {
+  if (!isNativeWorkspaceAvailable()) return true;
+  return Boolean((await sendWorkspaceRequest({ action, path })).ok);
 }
 
-export async function writeBinaryWorkspaceFile(path: string, bytes: Uint8Array): Promise<boolean> {
-  const res = await sendWorkspaceRequest(
-    { action: 'writeBinaryFile', path, base64: bytesToBase64(bytes) },
-    30000
-  );
-  return Boolean(res.ok);
+async function writeChecked(path: string, data: string | Uint8Array): Promise<boolean> {
+  const payload = typeof data === 'string'
+    ? { action: 'writeFile', path, content: data }
+    : { action: 'writeBinaryFile', path, base64: bytesToBase64(data) };
+  let result = await sendWorkspaceRequest(payload);
+  if (result.conflict) {
+    const name = path.split('/').pop()!;
+    const choice = await fileChoice('Review disk changes', `The saved version of ${name} changed or could not be verified. Overwriting replaces the disk version with this tab.`, {
+      overwrite: 'Overwrite', reload: 'Reload from Disk', copy: 'Save a Copy…',
+    });
+    if (choice === 'overwrite') {
+      result = await sendWorkspaceRequest({ ...payload, overwrite: true });
+      if (!result.ok) throw new Error('The file changed again. Review the disk version.');
+    } else {
+      if (choice === 'copy') {
+        const saved = await triggerFileDownload(data, name.replace(/(\.[^.]+)$/, ' copy$1'), 'application/octet-stream');
+        if (saved) throw new Error(`Copy saved as ${saved.split('/').pop()}. Original unchanged.`);
+      }
+      if (choice === 'reload') window.dispatchEvent(new CustomEvent('forma-reload', { detail: path }));
+      throw new Error('Original unchanged.');
+    }
+  }
+  if (result.ok) window.dispatchEvent(new CustomEvent('forma-saved', { detail: path }));
+  return Boolean(result.ok);
+}
+
+export function writeWorkspaceFile(path: string, content: string) {
+  return writeChecked(path, content);
+}
+
+export function writeBinaryWorkspaceFile(path: string, bytes: Uint8Array) {
+  return writeChecked(path, bytes);
 }
 
 export async function createWorkspaceNotebook(

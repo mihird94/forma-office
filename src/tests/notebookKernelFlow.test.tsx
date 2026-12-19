@@ -45,6 +45,29 @@ afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi
 function clickTitle(title: string) { (host.querySelector(`button[title="${title}"]`) as HTMLButtonElement).click(); }
 
 describe('notebook kernel controls', () => {
+  it('toggles Python comments at the caret with Command and Control slash', async () => {
+    const editor = host.querySelector('textarea')!;
+    editor.setSelectionRange(2, 2);
+    for (const metaKey of [true, false]) {
+      await act(async () => {
+        editor.dispatchEvent(new KeyboardEvent('keydown', { key: '/', metaKey, ctrlKey: !metaKey, bubbles: true }));
+      });
+      expect(latestNotebook.cells[0].source).toBe(metaKey ? '# first' : 'first');
+    }
+  });
+  it('comments selected SQL lines, excluding the line starting at the selection end', async () => {
+    await act(async () => clickTitle('Insert SQL Query Cell (DuckDB / SQLite)'));
+    const editor = host.querySelectorAll('textarea')[1];
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(editor, '  SELECT 1\nFROM t\nLIMIT 1');
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    editor.setSelectionRange(0, 18);
+    await act(async () => {
+      editor.dispatchEvent(new KeyboardEvent('keydown', { key: '/', metaKey: true, bubbles: true }));
+    });
+    expect(latestNotebook.cells[1].source).toBe('  -- SELECT 1\n-- FROM t\nLIMIT 1');
+  });
   it('runs all cells in order and preserves both results', async () => {
     bridge.execute.mockResolvedValueOnce({ ...ok, execution_count: 1 }).mockResolvedValueOnce({ ...ok, execution_count: 2 });
     await act(async () => clickTitle('Run All Code Cells'));

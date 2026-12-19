@@ -195,6 +195,7 @@ async function openProject(project, name, note = '') {
   window.AppConfig.need_render = true;
   window.Layers.Base_gui.prepare_canvas();
   window.Layers.Base_gui.GUI_preview.zoom_auto(true);
+  if (bridge) await bridge.postMessage({ action: 'resetProject' });
   title = name.replace(/\.[^.]+$/, '') || 'Untitled';
   byId('photo-title').textContent = title;
   document.title = title + ' — Forma Photo';

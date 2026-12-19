@@ -31,6 +31,8 @@ final class PhotoWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     let window: NSWindow
     let web: WKWebView
     let source: URL?
+    private var projectURL: URL?
+    private var projectRevision: FormaRevision?
     private let pasteboard: NSPasteboard
     private let nativeEngine = PhotoNativeStore()
     private var folderRoot: URL?
@@ -73,6 +75,7 @@ final class PhotoWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     private func importSource() {
         guard let source else { return }
+        let revision = FormaRevision(source)
         Task {
             do {
                 let data = try await Task.detached { try Data(contentsOf: source, options: .mappedIfSafe) }.value
@@ -80,6 +83,10 @@ final class PhotoWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
                 _ = try await web.callAsyncJavaScript("await window.formaPhoto.openBytes(name, mime, data); return true",
                     arguments: ["name": source.lastPathComponent, "mime": mime, "data": data.base64EncodedString()],
                     in: nil, contentWorld: .page)
+                if source.pathExtension.lowercased() == "fphoto" {
+                    projectURL = source
+                    projectRevision = revision
+                }
             } catch { show(error) }
         }
     }
@@ -88,6 +95,12 @@ final class PhotoWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
                                replyHandler: @escaping (Any?, String?) -> Void) {
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url == editorURL,
               let body = message.body as? [String: String] else { replyHandler(nil, "Invalid editor command."); return }
+        if body["action"] == "resetProject" {
+            projectURL = nil
+            projectRevision = nil
+            replyHandler(true, nil)
+            return
+        }
         if body["action"] == "ready" { importSource(); replyHandler(true, nil); return }
         if body["action"] == "open" { onOpen?(); replyHandler(true, nil); return }
         if tryFolderCommand(body, replyHandler: replyHandler) { return }
@@ -272,13 +285,65 @@ final class PhotoWindow: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         guard ["fphoto", "png", "psd", "jpg", "jpeg", "gif", "webp", "json", "bmp", "tif", "tiff", "zip", "heic"].contains(ext)
         else { replyHandler(nil, "Unsupported export format."); return }
         if let type = UTType(filenameExtension: ext) { panel.allowedContentTypes = [type] }
+        let isProject = ext == "fphoto"
+        panel.title = isProject ? "Save Project" : "Export Image"
+        if isProject, let projectURL {
+            panel.directoryURL = projectURL.deletingLastPathComponent()
+            panel.nameFieldStringValue = projectURL.lastPathComponent
+        }
         panel.beginSheetModal(for: window) { result in
             guard result == .OK, let url = panel.url else { replyHandler(false, nil); return }
             if ext != "fphoto", url.resolvingSymlinksInPath().standardizedFileURL == self.source?.resolvingSymlinksInPath().standardizedFileURL {
                 replyHandler(nil, "Choose a different filename to preserve the original."); return
             }
-            do { try bytes.write(to: url, options: .atomic); replyHandler(true, nil) }
-            catch { replyHandler(nil, error.localizedDescription) }
+            let same = self.projectURL?.resolvingSymlinksInPath() == url.resolvingSymlinksInPath()
+            do {
+                if isProject && same {
+                    self.projectRevision = try FormaRevision.replace(bytes, at: url, expected: self.projectRevision)
+                } else {
+                    try bytes.write(to: url, options: .atomic)
+                    if isProject { self.projectRevision = FormaRevision(url) }
+                }
+                if isProject {
+                    self.projectURL = url
+                    self.window.title = url.lastPathComponent + " — Forma Photo"
+                }
+                replyHandler(true, nil)
+            } catch is FormaRevision.Conflict {
+                let disk = FormaRevision(url)
+                let alert = NSAlert()
+                alert.messageText = "This project changed on disk"
+                alert.informativeText = "Save a separate copy to keep both edits, or replace the disk version."
+                alert.addButton(withTitle: "Save a Copy…")
+                alert.addButton(withTitle: "Cancel")
+                alert.addButton(withTitle: "Overwrite")
+                alert.beginSheetModal(for: self.window) { response in
+                    if response == .alertFirstButtonReturn {
+                        let copy = NSSavePanel()
+                        copy.nameFieldStringValue = url.deletingPathExtension().lastPathComponent + " copy.fphoto"
+                        copy.directoryURL = url.deletingLastPathComponent()
+                        copy.allowedContentTypes = panel.allowedContentTypes
+                        copy.beginSheetModal(for: self.window) { result in
+                            guard result == .OK, let target = copy.url,
+                                  target.resolvingSymlinksInPath() != url.resolvingSymlinksInPath() else {
+                                replyHandler(false, nil); return
+                            }
+                            do {
+                                try bytes.write(to: target, options: .atomic)
+                                self.projectURL = target
+                                self.projectRevision = FormaRevision(target)
+                                self.window.title = target.lastPathComponent + " — Forma Photo"
+                                replyHandler(true, nil)
+                            } catch { replyHandler(nil, error.localizedDescription) }
+                        }
+                    } else if response == .alertThirdButtonReturn {
+                        do {
+                            self.projectRevision = try FormaRevision.replace(bytes, at: url, expected: disk)
+                            replyHandler(true, nil)
+                        } catch { replyHandler(nil, "Project changed again. Save a copy.") }
+                    } else { replyHandler(false, nil) }
+                }
+            } catch { replyHandler(nil, error.localizedDescription) }
         }
     }
 

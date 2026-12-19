@@ -1,3 +1,4 @@
+import { canvasFormat } from '../../utils/exportReview';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
@@ -43,6 +44,7 @@ import {
   buildSketchyLinePaths,
   buildSketchyShapePaths,
   computeElementBounds,
+  imageTransform,
   exportCanvasToExcalidraw,
   exportCanvasToFcanvas,
   exportCanvasToPdf,
@@ -1042,6 +1044,9 @@ export const CanvasApp: React.FC<CanvasAppProps> = ({
     async (format: 'fcanvas' | 'excalidraw' | 'svg' | 'png' | 'pdf') => {
       setShowExportMenu(false);
       const curr = canvasRef.current;
+      const reviewed = await canvasFormat(curr, format);
+      if (!reviewed) return;
+      format = reviewed;
       const safe = sanitizeFilename(curr.title);
       try {
         let savedPath: string | undefined;
@@ -2727,14 +2732,14 @@ export const CanvasApp: React.FC<CanvasAppProps> = ({
                   opacity={opacity}
                   onPointerDown={(e) => handleElementPointerDown(e, el)}
                 >
-                  <image
-                    href={el.src}
-                    x={el.x}
-                    y={el.y}
-                    width={Math.max(1, el.width)}
-                    height={Math.max(1, el.height)}
-                    preserveAspectRatio="xMidYMid meet"
-                  />
+                  <g transform={imageTransform(el)}>
+                    <svg x={el.x} y={el.y} width={el.width} height={el.height} overflow="hidden"
+                      viewBox={el.crop ? `${el.crop.x} ${el.crop.y} ${el.crop.width} ${el.crop.height}` : undefined}
+                      preserveAspectRatio="none">
+                      <image href={el.src} width={el.crop?.naturalWidth ?? el.width} height={el.crop?.naturalHeight ?? el.height} />
+                    </svg>
+                    {el.text && <text x={el.x + el.width / 2} y={el.y + el.height / 2} textAnchor="middle" fontSize={el.fontSize}>{el.text}</text>}
+                  </g>
                   {isSelected && (
                     <rect
                       x={el.x}

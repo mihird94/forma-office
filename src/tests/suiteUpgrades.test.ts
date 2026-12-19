@@ -25,6 +25,7 @@ import { exportPresentationToOdp, importPresentationFromOdp } from '../engine/sl
 import { exportPresentationToPdf } from '../engine/slides/formats/slidePdfCodec';
 import {
   applyRedactionsToPdf,
+  bakeAnnotationsIntoPdf,
   fillPdfFormFields,
   readPdfFormFields,
   remapPageAnnotations,
@@ -257,7 +258,14 @@ describe('Forma Office Suite Upgrades & Regression Fixes', () => {
     ];
     const rotated = remapPageAnnotations(redactions, { type: 'rotate', index: 0, deltaDeg: 90 });
     expect(rotated[0].type).toBe('redact');
-    const redactedBytes = await applyRedactionsToPdf(filledBytes, redactions);
+    await expect(bakeAnnotationsIntoPdf(filledBytes, redactions)).rejects.toThrow('pending redactions');
+    await expect(applyRedactionsToPdf(filledBytes, redactions)).rejects.toThrow('No redactions applied');
+    const pngBytes = new Uint8Array(Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'
+    ));
+    const rendered = new Map([[0, { pngBytes, width: 600, height: 800 }]]);
+    const redactedBytes = await applyRedactionsToPdf(filledBytes, redactions, rendered);
+    expect(await readPdfFormFields(redactedBytes)).toEqual([]);
     expect(redactedBytes.byteLength).toBeGreaterThan(500);
   });
 

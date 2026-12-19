@@ -1,3 +1,4 @@
+import { sheetFormat, reviewDeck, reviewDocument, canvasFormat } from './utils/exportReview';
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EditorState } from '@tiptap/pm/state';
 import { StandaloneAppKind, WorkspaceFileKind } from './types/office';
@@ -45,6 +46,7 @@ import {
   loadSavedLabFolderPath,
   pickLabFolder,
   readWorkspaceFile,
+  reloadRevision,
   saveLabFolderPath,
   writeBinaryWorkspaceFile,
   writeWorkspaceFile,
@@ -74,6 +76,7 @@ import {
 } from './engine/slides/slideTemplates';
 import {
   createBlankNotebook,
+  renameNotebook,
   createNotebookFromTemplate,
   NotebookTemplateId,
 } from './engine/notebook/notebookTemplates';
@@ -84,6 +87,7 @@ import {
   importNotebookFromIpynb,
 } from './engine/notebook/ipynbCodec';
 import {
+  delimitedDownload,
   exportSheetToDelimited,
   importWorkbookFromDelimited,
 } from './engine/spreadsheet/formats/csvCodec';
@@ -290,7 +294,8 @@ const WorkspaceApp: React.FC = () => {
   const workspaceIndexLaunchTime = useRef(Date.now());
   const indexedVersions = useRef(new Map<string, number>());
   const [showAiCopilot, setShowAiCopilot] = useState(false);
-  const [externalChangedPath, setExternalChangedPath] = useState<string | null>(null);
+  const [reloadVersion, setReloadVersion] = useState(0);
+  const [changedPaths, setChangedPaths] = useState<string[]>([]);
   const [pdfBlobStatus, setPdfBlobStatus] = useState<
     Record<string, 'saving' | 'persisted' | 'session-only' | 'save-failed'>
   >({});
@@ -391,25 +396,34 @@ const WorkspaceApp: React.FC = () => {
   }, [standaloneKind]);
 
   const handleOpenFolderNotebook = useCallback(
-    async (filePath: string) => {
+    async (filePath: string, reload = false) => {
       const existing = notebooks.find((n) => n.nativePath === filePath);
-      if (existing) {
+      if (existing && !reload) {
         openFileInTab(existing.id, 'notebook');
-        return;
+        return true;
       }
       try {
         const res = await readWorkspaceFile(filePath);
         if (!res) {
           notify(`Could not read ${filePath.split('/').pop()}`);
-          return;
+          return false;
         }
         const nb = importNotebookFromIpynb(res.content, res.name);
         nb.nativePath = res.path;
-        setNotebooks((prev) => [nb, ...prev]);
+        if (existing) {
+          nb.id = existing.id;
+          nb.createdAt = existing.createdAt;
+          nb.pinned = existing.pinned;
+          setNotebooks(prev => prev.map(item => item.id === nb.id ? nb : item));
+        } else {
+          setNotebooks(prev => [nb, ...prev]);
+        }
         openFileInTab(nb.id, 'notebook');
         notify(`Opened ${res.name}`);
+        return true;
       } catch (err) {
         notify(`Could not open notebook: ${(err as Error).message}`);
+        return false;
       }
     },
     [notebooks, openFileInTab, notify]
@@ -847,7 +861,7 @@ const WorkspaceApp: React.FC = () => {
             if (existing) {
               openFileInTab(existing.id, 'notebook');
               notify(`Opened ${file.name}`);
-              return;
+              return true;
             }
           }
           const nb = importNotebookFromIpynb(await file.text(), file.name);
@@ -889,11 +903,13 @@ const WorkspaceApp: React.FC = () => {
           }
         } else {
           notify(`Unsupported file extension: .${ext}`);
-          return;
+          return false;
         }
         notify(`Opened ${file.name}`);
+        return true;
       } catch (err) {
         notify(`Could not open ${file.name}: ${(err as Error).message}`);
+        return false;
       }
     },
     [
@@ -1018,7 +1034,7 @@ const WorkspaceApp: React.FC = () => {
       }
     };
     w.__formaExternalFileChanged = (filePath: string) => {
-      setExternalChangedPath(filePath);
+      setChangedPaths(prev => prev.includes(filePath) ? prev : [...prev, filePath]);
     };
     w.__formaCreateNew = (kind: WorkspaceFileKind) => {
       nativeBridgeRef.current.handleCreateBlank(kind);
@@ -1114,7 +1130,7 @@ const WorkspaceApp: React.FC = () => {
         );
       } else if (kind === 'notebook') {
         setNotebooks((prev) =>
-          prev.map((n) => (n.id === id ? { ...n, title: finalTitle, updatedAt: Date.now() } : n))
+          prev.map((n) => (n.id === id ? renameNotebook(n, finalTitle) : n))
         );
       } else if (kind === 'canvas') {
         setCanvases((prev) =>
@@ -1180,13 +1196,12 @@ const WorkspaceApp: React.FC = () => {
       } else if (kind === 'notebook') {
         const orig = notebooks.find((n) => n.id === id);
         if (!orig) return;
-        const cloned: NotebookData = JSON.parse(JSON.stringify(orig));
+        const cloned = renameNotebook(structuredClone(orig), `${orig.title} (Copy)`);
         const copy: NotebookData = {
           ...cloned,
           id: uid('nb'),
           nativePath: undefined,
           cells: cloned.cells.map((c) => ({ ...c, id: uid('cell') })),
-          title: `${orig.title} (Copy)`,
           createdAt: now,
           updatedAt: now,
           pinned: false,
@@ -1214,7 +1229,6 @@ const WorkspaceApp: React.FC = () => {
         if (!orig) return;
         let bytes = await loadPdfBytes(orig.blobId ?? orig.id);
         if (!bytes) {
-          const { getPdfStreamUrl, resolveNativePdfPath } = await import('./storage/pdfBlobStore');
           const url =
             getPdfStreamUrl(orig.id) ??
             (orig.nativePath ? await resolveNativePdfPath(orig.nativePath) : null);
@@ -1269,6 +1283,9 @@ const WorkspaceApp: React.FC = () => {
         if (kind === 'spreadsheet') {
           const wb = getWorkbookSnapshot(id);
           if (!wb) return;
+          const reviewed = await sheetFormat(wb, fmt);
+          if (!reviewed) return;
+          fmt = reviewed;
           const safe = wb.title.replace(/[^a-zA-Z0-9._ -]/g, '_') || 'Workbook';
           let savedPath: string | undefined;
           if (fmt === 'xlsx') {
@@ -1286,18 +1303,16 @@ const WorkspaceApp: React.FC = () => {
               'application/vnd.oasis.opendocument.spreadsheet'
             );
           } else {
-            savedPath = await triggerFileDownload(
-              exportSheetToDelimited(wb, wb.activeSheetId, ','),
-              `${safe}.csv`,
-              'text/csv;charset=utf-8'
-            );
+            const download = delimitedDownload(wb, wb.activeSheetId, safe, fmt === 'tsv' ? 'tsv' : 'csv');
+            savedPath = await triggerFileDownload(download.text, download.filename, download.mime);
           }
           if (wasNativeSaveCancelled(savedPath)) return;
           if (savedPath && (fmt === 'xlsx' || fmt === 'ods' || fmt === 'csv' || fmt === 'tsv')) {
+            const savedFormat = fmt;
             setWorkbooks((prev) =>
               prev.map((w) =>
                 w.id === wb.id
-                  ? { ...wb, nativePath: savedPath, sourceFormat: fmt, updatedAt: Date.now() }
+                  ? { ...wb, nativePath: savedPath, sourceFormat: savedFormat, updatedAt: Date.now() }
                   : w
               )
             );
@@ -1305,7 +1320,7 @@ const WorkspaceApp: React.FC = () => {
           notify(`Saved ${savedPath ? savedPath.split('/').pop() : `${safe}.${fmt}`}`);
         } else if (kind === 'document') {
           const doc = getDocumentSnapshot(id);
-          if (!doc) return;
+          if (!doc || !await reviewDocument(doc, fmt)) return;
           const safe = doc.title.replace(/[^a-zA-Z0-9._ -]/g, '_') || 'Document';
           let savedPath: string | undefined;
           if (fmt === 'docx') {
@@ -1355,7 +1370,7 @@ const WorkspaceApp: React.FC = () => {
           notify(`Saved ${savedPath ? savedPath.split('/').pop() : `${safe}.${fmt}`}`);
         } else if (kind === 'slides') {
           const deck = presentations.find((p) => p.id === id);
-          if (!deck) return;
+          if (!deck || !await reviewDeck(deck, fmt)) return;
           const safe = deck.title.replace(/[^a-zA-Z0-9._ -]/g, '_') || 'Presentation';
           let savedPath: string | undefined;
           if (fmt === 'pptx') {
@@ -1378,10 +1393,11 @@ const WorkspaceApp: React.FC = () => {
           }
           if (wasNativeSaveCancelled(savedPath)) return;
           if (savedPath && (fmt === 'pptx' || fmt === 'odp')) {
+            const savedFormat = fmt;
             setPresentations((prev) =>
               prev.map((p) =>
                 p.id === deck.id
-                  ? { ...deck, nativePath: savedPath, sourceFormat: fmt, updatedAt: Date.now() }
+                  ? { ...deck, nativePath: savedPath, sourceFormat: savedFormat, updatedAt: Date.now() }
                   : p
               )
             );
@@ -1418,6 +1434,9 @@ const WorkspaceApp: React.FC = () => {
         } else if (kind === 'canvas') {
           const canvas = canvases.find((c) => c.id === id);
           if (!canvas) return;
+          const reviewed = await canvasFormat(canvas, fmt);
+          if (!reviewed) return;
+          fmt = reviewed;
           const safe = canvas.title.replace(/[^a-zA-Z0-9._ -]/g, '_') || 'Canvas';
           let savedPath: string | undefined;
           if (fmt === 'fcanvas') {
@@ -1453,10 +1472,11 @@ const WorkspaceApp: React.FC = () => {
           }
           if (wasNativeSaveCancelled(savedPath)) return;
           if (savedPath && (fmt === 'fcanvas' || fmt === 'excalidraw')) {
+            const savedFormat = fmt;
             setCanvases((prev) =>
               prev.map((c) =>
                 c.id === canvas.id
-                  ? { ...c, nativePath: savedPath, sourceFormat: fmt, updatedAt: Date.now() }
+                  ? { ...c, nativePath: savedPath, sourceFormat: savedFormat, updatedAt: Date.now() }
                   : c
               )
             );
@@ -1467,7 +1487,6 @@ const WorkspaceApp: React.FC = () => {
           if (!pdf) return;
           let bytes = await loadPdfBytes(pdf.blobId ?? pdf.id);
           if (!bytes) {
-            const { getPdfStreamUrl, resolveNativePdfPath } = await import('./storage/pdfBlobStore');
             const url = getPdfStreamUrl(pdf.id) ?? (pdf.nativePath ? await resolveNativePdfPath(pdf.nativePath) : null);
             if (url) {
               const resp = await fetch(url);
@@ -1534,22 +1553,22 @@ const WorkspaceApp: React.FC = () => {
     for (const ref of openTabs) {
       if (ref.kind === 'spreadsheet') {
         const wb = workbooks.find((w) => w.id === ref.id);
-        if (wb) items.push({ id: wb.id, kind: 'spreadsheet', title: wb.title });
+        if (wb) items.push({ id: wb.id, kind: 'spreadsheet', title: wb.title, nativePath: wb.nativePath });
       } else if (ref.kind === 'document') {
         const doc = documents.find((d) => d.id === ref.id);
-        if (doc) items.push({ id: doc.id, kind: 'document', title: doc.title });
+        if (doc) items.push({ id: doc.id, kind: 'document', title: doc.title, nativePath: doc.nativePath });
       } else if (ref.kind === 'slides') {
         const pr = presentations.find((p) => p.id === ref.id);
-        if (pr) items.push({ id: pr.id, kind: 'slides', title: pr.title });
+        if (pr) items.push({ id: pr.id, kind: 'slides', title: pr.title, nativePath: pr.nativePath });
       } else if (ref.kind === 'notebook') {
         const nb = notebooks.find((n) => n.id === ref.id);
-        if (nb) items.push({ id: nb.id, kind: 'notebook', title: nb.title });
+        if (nb) items.push({ id: nb.id, kind: 'notebook', title: nb.title, nativePath: nb.nativePath });
       } else if (ref.kind === 'canvas') {
         const c = canvases.find((item) => item.id === ref.id);
-        if (c) items.push({ id: c.id, kind: 'canvas', title: c.title });
+        if (c) items.push({ id: c.id, kind: 'canvas', title: c.title, nativePath: c.nativePath });
       } else {
         const pdf = pdfs.find((p) => p.id === ref.id);
-        if (pdf) items.push({ id: pdf.id, kind: 'pdf', title: pdf.title });
+        if (pdf) items.push({ id: pdf.id, kind: 'pdf', title: pdf.title, nativePath: pdf.nativePath });
       }
     }
     return items;
@@ -1648,7 +1667,7 @@ const WorkspaceApp: React.FC = () => {
   }, []);
 
   // Universal Save (⌘S / File → Save…)
-  const handleSaveActive = useCallback(async () => {
+  const saveActive = useCallback(async () => {
     if (showingHub || !activeTab) return;
     if (activeTab.kind === 'notebook') {
       const nb = notebooks.find((n) => n.id === activeTab.id);
@@ -1672,6 +1691,7 @@ const WorkspaceApp: React.FC = () => {
       const docFmt =
         doc.sourceFormat ??
         (isMdPath ? 'md' : doc.nativePath?.endsWith('.odt') ? 'odt' : isHtmlPath ? 'html' : 'docx');
+      if (doc.nativePath && isNativeWorkspaceAvailable() && !await reviewDocument(doc, docFmt)) return;
       if (docFmt === 'md' && doc.nativePath && isNativeWorkspaceAvailable()) {
         const mdOut = doc.markdownSource ?? exportDocumentToMarkdown(doc);
         const ok = await writeWorkspaceFile(doc.nativePath, mdOut);
@@ -1717,6 +1737,9 @@ const WorkspaceApp: React.FC = () => {
               : 'xlsx');
       if (wb.nativePath && isNativeWorkspaceAvailable()) {
         if (fmt === 'csv' || fmt === 'tsv') {
+          const reviewed = await sheetFormat(wb, fmt);
+          if (!reviewed) return;
+          if (reviewed === 'xlsx') return handleExportFromHub(wb.id, 'spreadsheet', 'xlsx');
           const text = exportSheetToDelimited(wb, wb.activeSheetId, fmt === 'tsv' ? '\t' : ',');
           const ok = await writeWorkspaceFile(wb.nativePath, text);
           if (ok) {
@@ -1744,6 +1767,7 @@ const WorkspaceApp: React.FC = () => {
       void queueWorkspaceIndex({ kind: 'slides', record: deck });
       const fmt = deck.sourceFormat ?? (deck.nativePath?.endsWith('.odp') ? 'odp' : 'pptx');
       if (deck.nativePath && isNativeWorkspaceAvailable()) {
+        if (!await reviewDeck(deck, fmt)) return;
         const bytes =
           fmt === 'odp'
             ? await (await import('./engine/slides/formats/odpCodec')).exportPresentationToOdp(deck)
@@ -1764,6 +1788,9 @@ const WorkspaceApp: React.FC = () => {
       const fmt =
         canvas.sourceFormat ?? (canvas.nativePath?.endsWith('.excalidraw') ? 'excalidraw' : 'fcanvas');
       if (canvas.nativePath && isNativeWorkspaceAvailable()) {
+        const reviewed = await canvasFormat(canvas, fmt);
+        if (!reviewed) return;
+        if (reviewed !== fmt) return handleExportFromHub(canvas.id, 'canvas', reviewed);
         const text =
           fmt === 'excalidraw' ? exportCanvasToExcalidraw(canvas) : exportCanvasToFcanvas(canvas);
         const ok = await writeWorkspaceFile(canvas.nativePath, text);
@@ -1783,6 +1810,14 @@ const WorkspaceApp: React.FC = () => {
     }
     await handleExportFromHub(activeTab.id, activeTab.kind, 'pdf');
   }, [showingHub, activeTab, notebooks, presentations, canvases, getDocumentSnapshot, getWorkbookSnapshot, handleExportFromHub, notify, activePdf, queueWorkspaceIndex]);
+
+  const handleSaveActive = useCallback(async () => {
+    try {
+      await saveActive();
+    } catch (err) {
+      notify((err as Error).message);
+    }
+  }, [saveActive, notify]);
 
   useEffect(() => {
     const w = window as unknown as { __formaSaveActive?: () => void };
@@ -1872,31 +1907,19 @@ const WorkspaceApp: React.FC = () => {
     webkit?.messageHandlers?.formaSetDirty?.postMessage({ dirty: isDirty });
   }, [activeSaveState, activeTabId, pendingDocumentId]);
 
-  // Native macOS external file-change watcher for currently active disk-backed file
-  const activeNativePath =
-    activeTab?.kind === 'document'
-      ? activeDocument?.nativePath
-      : activeTab?.kind === 'spreadsheet'
-        ? activeWorkbook?.nativePath
-        : activeTab?.kind === 'slides'
-          ? activePresentation?.nativePath
-          : activeTab?.kind === 'notebook'
-            ? activeNotebook?.nativePath
-            : activeTab?.kind === 'canvas'
-              ? activeCanvas?.nativePath
-              : activeTab?.kind === 'pdf'
-                ? activePdf?.nativePath
-                : undefined;
-
+  // Keep background-tab changes pending, and release watches when tabs close.
+  const openPaths = JSON.stringify([...new Set(resolvedOpenTabs.flatMap(tab => tab.nativePath ? [tab.nativePath] : []))]);
   useEffect(() => {
-    if (!activeNativePath) return;
-    const webkit = (
-      window as unknown as {
-        webkit?: { messageHandlers?: { formaWatchFile?: { postMessage: (p: { path: string }) => void } } };
-      }
-    ).webkit;
-    webkit?.messageHandlers?.formaWatchFile?.postMessage({ path: activeNativePath });
-  }, [activeNativePath]);
+    const paths: string[] = JSON.parse(openPaths);
+    const { webkit } = window as unknown as {
+      webkit?: { messageHandlers?: { formaWatchFile?: { postMessage: (p: { paths: string[] }) => void } } };
+    };
+    webkit?.messageHandlers?.formaWatchFile?.postMessage({ paths });
+    setChangedPaths(prev => prev.filter(path => paths.includes(path)));
+  }, [openPaths]);
+  const externalChangedPath = !showingHub && activeTab?.nativePath && changedPaths.includes(activeTab.nativePath)
+    ? activeTab.nativePath : null;
+  const dismissExternalChange = () => setChangedPaths(prev => prev.filter(path => path !== externalChangedPath));
 
   // Global Cmd+K (Command Palette & Semantic Search) & Cmd+J (Local Ollama AI Copilot)
   useEffect(() => {
@@ -1946,19 +1969,18 @@ const WorkspaceApp: React.FC = () => {
   }, [activeIndexEntry, queueWorkspaceIndex]);
 
   const handleOpenExternalPath = useCallback(
-    async (filePath: string) => {
+    async (filePath: string, reload = false) => {
       const name = filePath.split('/').pop() || 'Document';
       const ext = name.split('.').pop()?.toLowerCase() ?? '';
       try {
         if (ext === 'ipynb') {
-          await handleOpenFolderNotebook(filePath);
-          return;
+          return handleOpenFolderNotebook(filePath, reload);
         }
         if (ext === 'fcanvas' || ext === 'excalidraw') {
           const read = await readWorkspaceFile(filePath);
           if (!read) {
             notify(`Could not read ${name}`);
-            return;
+            return false;
           }
           const canvas =
             ext === 'excalidraw'
@@ -1968,13 +1990,13 @@ const WorkspaceApp: React.FC = () => {
           canvas.nativePath = read.path;
           handleImportNewCanvas(canvas);
           notify(`Opened ${read.name}`);
-          return;
+          return true;
         }
         if (ext === 'md' || ext === 'markdown' || ext === 'txt' || ext === 'html' || ext === 'htm') {
           const read = await readWorkspaceFile(filePath);
           if (!read) {
             notify(`Could not read ${name}`);
-            return;
+            return false;
           }
           const doc =
             ext === 'html' || ext === 'htm'
@@ -1983,28 +2005,55 @@ const WorkspaceApp: React.FC = () => {
           doc.nativePath = read.path;
           handleImportNewDocument(doc);
           notify(`Opened ${read.name}`);
-          return;
+          return true;
         }
         const streamUrl = await resolveNativePdfPath(filePath);
         if (!streamUrl) {
           notify(`Could not locate ${name} on disk`);
-          return;
+          return false;
         }
         if (ext === 'pdf') {
           addPdfRecordFromStream(streamUrl, name.replace(/\.pdf$/i, ''), 0, filePath);
           notify(`Opened ${name}`);
-          return;
+          return true;
         }
         const resp = await fetch(streamUrl);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const blob = await resp.blob();
-        await handleImportAnyFile(new File([blob], name), filePath);
+        return await handleImportAnyFile(new File([blob], name), filePath);
       } catch (err) {
         notify(`Could not open ${name}: ${(err as Error).message}`);
+        return false;
       }
     },
     [handleOpenFolderNotebook, handleImportNewDocument, handleImportNewCanvas, addPdfRecordFromStream, handleImportAnyFile, notify]
   );
+
+  const reloadExternal = async (path: string) => {
+    if (!window.confirm('Reload from disk? Changes in this tab since your last disk save may be lost.')) return;
+    try {
+      if (!await reloadRevision(path, 'beginReload')) return notify('File unavailable. Try again when it is back on disk.');
+      if (!await handleOpenExternalPath(path, true)) return;
+      setReloadVersion(version => version + 1);
+      if (!await reloadRevision(path, 'acceptReload')) return notify('File changed again during reload.');
+      setChangedPaths(prev => prev.filter(item => item !== path));
+    } catch (err) { notify((err as Error).message); }
+  };
+
+  useEffect(() => {
+    const saved = (event: Event) => setChangedPaths(prev => prev.filter(path => path !== (event as CustomEvent<string>).detail));
+    const reload = (event: Event) => {
+      const path = (event as CustomEvent<string>).detail;
+      if (path === activeTab?.nativePath) void reloadExternal(path);
+    };
+    window.addEventListener('forma-saved', saved);
+    window.addEventListener('forma-reload', reload);
+    return () => {
+      window.removeEventListener('forma-saved', saved);
+      window.removeEventListener('forma-reload', reload);
+    };
+  });
+
 
   const handleOpenWikilink = useCallback(
     (targetTitle: string) => {
@@ -2163,17 +2212,13 @@ const WorkspaceApp: React.FC = () => {
             External edit detected on <strong>{externalChangedPath.split('/').pop()}</strong>.
           </span>
           <button
-            onClick={() => {
-              const p = externalChangedPath;
-              setExternalChangedPath(null);
-              void handleOpenExternalPath(p);
-            }}
+            onClick={() => void reloadExternal(externalChangedPath)}
             className="px-2 py-0.5 rounded bg-amber-600 text-white font-medium hover:bg-amber-700"
           >
             Reload from Disk
           </button>
           <button
-            onClick={() => setExternalChangedPath(null)}
+            onClick={() => dismissExternalChange()}
             className="text-amber-700 hover:underline ml-auto"
           >
             Dismiss
@@ -2267,6 +2312,7 @@ const WorkspaceApp: React.FC = () => {
           <SlidesApp
             key={activePresentation.id}
             deck={activePresentation}
+            canvasChoices={canvases}
             onChangeDeck={handleUpdatePresentation}
             onImportDeckFile={(f) => void handleImportAnyFile(f)}
             onRefreshLinkedCanvas={handleRefreshLinkedCanvas}
@@ -2276,7 +2322,7 @@ const WorkspaceApp: React.FC = () => {
 
         {!showingHub && activeNotebook && (
           <NotebookApp
-            key={activeNotebook.id}
+            key={activeNotebook.id + '-' + reloadVersion}
             notebook={activeNotebook}
             labFolder={labFolder}
             onChangeNotebook={handleUpdateNotebook}
@@ -2314,7 +2360,7 @@ const WorkspaceApp: React.FC = () => {
 
         {!showingHub && activePdf && (
           <PdfApp
-            key={activePdf.id}
+            key={activePdf.id + '-' + reloadVersion}
             record={activePdf}
             requestedPageIndex={pdfPageRequest?.id === activePdf.id ? pdfPageRequest.pageIndex : undefined}
             onPageRequestHandled={() => setPdfPageRequest(null)}

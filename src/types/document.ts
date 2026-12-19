@@ -8,6 +8,7 @@ export interface DocComment {
   author: string;
   text: string;
   quote?: string;
+  occurrence?: number;
   pin?: { xPct: number; yPct: number; label?: string };
   resolved?: boolean;
   createdAt: number;

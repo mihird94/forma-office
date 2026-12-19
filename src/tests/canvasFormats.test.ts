@@ -206,6 +206,17 @@ describe('Forma Canvas templates, codecs & semantic extraction', () => {
         src: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
       },
     ];
+    const geometry = { angle: 1.25, scale: [-1, 1] as [number, number], text: 'Figure A',
+      crop: { x: 10, y: 5, width: 40, height: 30, naturalWidth: 120, naturalHeight: 80 } };
+    const duplicate = { ...board.elements[0], ...geometry, id: 'img_2' };
+    const pair = exportCanvasToExcalidraw({ ...board, elements: [...board.elements, duplicate] });
+    expect(Object.keys(JSON.parse(pair).files)).toHaveLength(1);
+    expect(importCanvasFromExcalidraw(pair).elements[1]).toMatchObject(geometry);
+    const exported = exportCanvasToExcalidraw(board);
+    const reopened = importCanvasFromExcalidraw(exported);
+    expect(reopened.elements[0]).toMatchObject(board.elements[0]);
+    expect(() => importCanvasFromExcalidraw(JSON.stringify({ ...JSON.parse(exported), files: {} })))
+      .toThrow('embedded Excalidraw image');
     const canvasImgs = extractCanvasIndexImages(board);
     expect(canvasImgs).toHaveLength(1);
     expect(canvasImgs[0].sectionLabel).toBe('Canvas Image 1');

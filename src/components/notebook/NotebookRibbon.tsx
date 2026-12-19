@@ -296,7 +296,7 @@ export const NotebookRibbon: React.FC<NotebookRibbonProps> = ({
               }}
               className="w-full text-left px-3 py-2 hover:bg-violet-50 flex items-center justify-between"
             >
-              <span className="font-medium text-slate-800">Jupyter Notebook</span>
+              <span className="font-medium text-slate-800">{hasNativePath ? 'Save a Copy…' : 'Jupyter Notebook'}</span>
               <span className="text-[10px] text-violet-700 font-mono">.ipynb</span>
             </button>
             <button

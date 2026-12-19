@@ -100,6 +100,7 @@ export function importNotebookFromIpynb(
     cells?: Array<Record<string, unknown>>;
     worksheets?: Array<{ cells?: Array<Record<string, unknown>> }>;
     metadata?: {
+      formaTitle?: unknown;
       kernelspec?: { display_name?: string; name?: string };
       language_info?: { version?: string };
     };
@@ -127,6 +128,8 @@ export function importNotebookFromIpynb(
         : [];
 
     const rawSource = joinSource(c.source ?? c.input);
+    const sql = cType === 'code' && (c.cell_type === 'sql' ||
+      (formaMeta.cellKind === 'sql' && /^\s*%%sql[ \t]*(?:\r?\n|$)/.test(rawSource)));
     const headingLevel =
       isHeading && typeof c.level === 'number' ? Math.max(1, Math.min(6, c.level)) : 1;
     const source = isHeading ? `${'#'.repeat(headingLevel)} ${rawSource}` : rawSource;
@@ -139,8 +142,8 @@ export function importNotebookFromIpynb(
 
     return {
       id: typeof c.id === 'string' && c.id ? c.id : uid('cell'),
-      cell_type: cType,
-      source,
+      cell_type: sql ? 'sql' : cType,
+      source: sql ? source.replace(/^\s*%%sql[ \t]*(?:\r?\n|$)/, '') : source,
       execution_count: cType === 'code' ? execCount : null,
       outputs,
       metadata: meta,
@@ -164,7 +167,9 @@ export function importNotebookFromIpynb(
   const now = Date.now();
   return {
     id: uid('nb'),
-    title: filename.replace(/\.ipynb$/i, ''),
+    title: typeof parsed.metadata?.formaTitle === 'string' && parsed.metadata.formaTitle.trim()
+      ? parsed.metadata.formaTitle.replace(/[\r\n]+/g, ' ').trim()
+      : filename.replace(/\.ipynb$/i, ''),
     cells,
     metadata: parsed.metadata,
     kernelName:
@@ -211,13 +216,16 @@ export function exportNotebookToIpynb(nb: NotebookData): string {
         baseMeta.forma[key] = Boolean(cell[key]);
       }
 
-      if (cell.cell_type === 'code') {
+      if (cell.cell_type === 'code' || cell.cell_type === 'sql') {
+        const sql = cell.cell_type === 'sql';
+        const source = sql && !/^\s*%%sql[ \t]*(?:\r?\n|$)/.test(cell.source)
+          ? `%%sql\n${cell.source}` : cell.source;
         return {
           id: cell.id,
           cell_type: 'code',
           execution_count: cell.execution_count ?? null,
-          metadata: baseMeta,
-          source: splitSourceLines(cell.source),
+          metadata: sql ? { ...baseMeta, forma: { ...baseMeta.forma, cellKind: 'sql' } } : baseMeta,
+          source: splitSourceLines(source),
           outputs: (cell.outputs ?? []).map((o) => {
             if (o.output_type === 'stream') {
               return {
@@ -275,6 +283,8 @@ export function exportNotebookToPython(nb: NotebookData): string {
         .map((l) => (l ? `# ${l}` : '#'))
         .join('\n');
       parts.push(`# %% [${tag}]\n${commented}\n`);
+    } else if (cell.cell_type === 'sql') {
+      parts.push(`# %% [sql]\n${cell.source.split('\n').map(line => '# ' + line).join('\n')}\n`);
     } else if (cell.cell_type === 'code') {
       parts.push(`# %%\n${cell.source}\n`);
     }
@@ -290,8 +300,8 @@ export function exportNotebookToMarkdown(nb: NotebookData): string {
       parts.push(cell.source.trim());
     } else if (cell.cell_type === 'raw') {
       if (cell.source.trim()) parts.push(`\`\`\`text\n${cell.source}\n\`\`\``);
-    } else if (cell.cell_type === 'code') {
-      parts.push(`\`\`\`python\n${cell.source}\n\`\`\``);
+    } else if (cell.cell_type === 'code' || cell.cell_type === 'sql') {
+      parts.push(`\`\`\`${cell.cell_type === 'sql' ? 'sql' : 'python'}\n${cell.source}\n\`\`\``);
     }
   }
   return parts.filter(Boolean).join('\n\n') + '\n';

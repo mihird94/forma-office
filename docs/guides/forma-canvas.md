@@ -26,3 +26,7 @@ Turn text diagrams into editable visual boards in seconds:
 
 * Diagrams saved in **Forma Canvas** can be embedded directly into **Forma Docs** and **Forma Slides** with **1-click Refresh** whenever you update the diagram.
 * AI assistants connected to `mcp/forma-mcp` can also scaffold `.fcanvas` / `.excalidraw` boards directly from Mermaid definitions or starter templates (`blank`, `architecture`, `mindmap`, `kanban`) via `forma_create_canvas` and open them immediately.
+
+## Exchanging images
+
+Excalidraw export embeds PNG, JPEG, GIF and WebP images. It reuses identical image data and carries image crop, rotation and flip settings. Sticky notes convert to rounded rectangles with text. Choose **Save .fcanvas** to keep notes editable in their original form or when an image type cannot be embedded.

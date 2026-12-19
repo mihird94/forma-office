@@ -30,7 +30,7 @@ try {
   copyChunk('photo/index.html');
   run('swiftc', ['-O', '-parse-as-library', '-target', 'arm64-apple-macos13.0',
     '-module-cache-path', join(build, 'module-cache'), 'macos/FormaPhoto.swift',
-    'macos/FormaPhotoWindow.swift', 'macos/FormaPhotoNative.swift', 'macos/FormaWebAssetSnapshot.swift',
+    'macos/FormaPhotoWindow.swift', 'macos/FormaRevision.swift', 'macos/FormaPhotoNative.swift', 'macos/FormaWebAssetSnapshot.swift',
     '-o', join(contents, 'MacOS/FormaPhoto')]);
   const icons = join(stage, 'Photo.iconset');
   run('swift', ['-module-cache-path', join(build, 'module-cache'), 'macos/GenerateIcons.swift', 'photo', icons]);

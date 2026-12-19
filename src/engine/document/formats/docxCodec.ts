@@ -1,3 +1,4 @@
+import { anchorWordComments, readWordComments } from './wordComments';
 import {
   AlignmentType,
   BorderStyle,
@@ -153,6 +154,11 @@ function collectInlineRuns(
       runs.push(
         new ImageRun({
           type: parsed.type,
+          altText: {
+            name: 'Diagram', title: el.getAttribute('alt') ?? '',
+            description: el.hasAttribute('data-forma-canvas')
+              ? 'FormaCanvas:' + el.getAttribute('data-forma-canvas') : el.getAttribute('alt') ?? '',
+          },
           data: parsed.data,
           transformation: { width: parsed.width, height: parsed.height },
         })
@@ -428,6 +434,20 @@ export async function exportDocumentToDocx(doc: FormaDocument): Promise<Uint8Arr
   const parser = new DOMParser();
   const parsed = parser.parseFromString(doc.html || '<p></p>', 'text/html');
   const children: Array<Paragraph | Table> = [];
+  for (const img of parsed.body.querySelectorAll<HTMLImageElement>('img[data-forma-canvas]')) {
+    if (!img.src.startsWith('data:image/svg+xml')) continue;
+    const source = new Image();
+    source.src = img.src;
+    await source.decode();
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(2, 2400 / Math.max(1, source.naturalWidth, source.naturalHeight));
+    canvas.width = Math.max(1, Math.round(source.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(source.naturalHeight * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Cannot render linked Canvas diagram');
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    img.src = canvas.toDataURL('image/png');
+  }
 
   for (const child of Array.from(parsed.body.children)) {
     children.push(...convertBlockElement(child));
@@ -498,6 +518,10 @@ export async function exportDocumentToDocx(doc: FormaDocument): Promise<Uint8Arr
 
   const docxDoc = new Document({
     creator: 'Forma Office',
+    comments: { children: (doc.comments ?? []).map((comment, id) => ({
+      id, author: comment.author, date: new Date(comment.createdAt),
+      children: comment.text.split('\n').map(line => new Paragraph(line)),
+    })) },
     title: doc.title,
     numbering: {
       config: [
@@ -537,7 +561,7 @@ export async function exportDocumentToDocx(doc: FormaDocument): Promise<Uint8Arr
   });
 
   const ab = await Packer.toArrayBuffer(docxDoc);
-  return new Uint8Array(ab);
+  return doc.comments?.length ? anchorWordComments(ab, doc.comments) : new Uint8Array(ab);
 }
 
 /**
@@ -551,7 +575,7 @@ export async function importDocumentFromDocx(
     bytes instanceof Uint8Array
       ? (bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer)
       : bytes;
-  const { bytes: arrayBuffer, pageText } = await readDocxLayout(originalBytes);
+  const { bytes: arrayBuffer, pageText, zip } = await readDocxLayout(originalBytes);
 
   // Provide both `arrayBuffer` (mammoth browser/unzip.js) and `buffer` (mammoth lib/unzip.js)
   // so .docx decoding works identically in WKWebView, browsers, and Node/Vitest.
@@ -569,11 +593,18 @@ export async function importDocumentFromDocx(
       ],
     }
   );
+  const body = new DOMParser().parseFromString(result.value || '<p></p>', 'text/html').body;
+  for (const img of body.querySelectorAll<HTMLImageElement>('img[alt^="FormaCanvas:"]')) {
+    const tag = img.alt.slice('FormaCanvas:'.length);
+    img.setAttribute('data-forma-canvas', tag);
+    img.alt = tag.slice(tag.indexOf(':') + 1);
+  }
   const now = Date.now();
   return {
     id: uid('doc'),
     title: filename.replace(/\.docx$/i, ''),
-    html: result.value || '<p></p>',
+    html: body.innerHTML,
+    comments: readWordComments(zip),
     sourceFormat: 'docx',
     pageSettings: {
       pageSize: 'letter',

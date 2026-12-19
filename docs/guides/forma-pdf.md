@@ -21,7 +21,7 @@ Forma PDF is a fast, native PDF reader, form filler, annotator, redactor, page o
   * **Highlight** text passages.
   * **Text callouts** & **Sticky notes** for margin commentary.
   * **Freehand Ink** for signatures, diagrams, or handwriting.
-* **True Redactions:** Mark sensitive text or regions for permanent redaction before exporting or sharing so redacted pixel/text data is removed rather than merely covered by a black rectangle.
+* **Redactions** — Mark the regions, choose **Apply Redactions Permanently**, then export a copy. Forma replaces marked pages with images. Text on those pages loses selection and search. If any marked page cannot render, the operation stops. Check the exported copy before sharing, including its metadata and any other occurrences of sensitive text.
 
 ---
 

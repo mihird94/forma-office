@@ -1,3 +1,4 @@
+import { renderRedactions } from '../../engine/pdf/renderRedactions';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
@@ -36,7 +37,6 @@ import {
 } from '../../storage/pdfBlobStore';
 import {
   PdfFormFieldInfo,
-  applyRedactionsToPdf,
   bakeAnnotationsIntoPdf,
   remapPageAnnotations,
   deletePdfPage,
@@ -1804,7 +1804,7 @@ export const PdfApp: React.FC<PdfAppProps> = ({
       }
       onNotify(`Saved ${savedPath ? savedPath.split('/').pop() : `${safe}.pdf`}`);
     } catch (err) {
-      onNotify(`Save failed: ${(err as Error).message}`);
+      onNotify((err as Error).message);
     }
   };
 
@@ -1945,59 +1945,7 @@ export const PdfApp: React.FC<PdfAppProps> = ({
       const raw = await resolveRawBytes();
       if (!raw) return;
 
-      const byPage = new Map<number, PdfRedactAnnotation[]>();
-      for (const r of redactions) {
-        const list = byPage.get(r.pageIndex);
-        if (list) list.push(r);
-        else byPage.set(r.pageIndex, [r]);
-      }
-
-      const rasterizedPages = new Map<number, { pngBytes: Uint8Array; width: number; height: number }>();
-      if (pdfDoc && typeof document !== 'undefined') {
-        for (const [pageIdx, pageRedactions] of byPage.entries()) {
-          try {
-            const page = await pdfDoc.getPage(pageIdx + 1);
-            const baseVp = page.getViewport({ scale: 1 });
-            const scale = 2.0;
-            const vp = page.getViewport({ scale });
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(vp.width);
-            canvas.height = Math.round(vp.height);
-            const ctx = canvas.getContext('2d');
-            if (!ctx) continue;
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
-
-            // Paint solid opaque black boxes over redacted regions so no pixel or text survives
-            ctx.fillStyle = '#000000';
-            for (const r of pageRedactions) {
-              ctx.fillRect(
-                Math.floor(r.x * canvas.width),
-                Math.floor(r.y * canvas.height),
-                Math.ceil(r.width * canvas.width),
-                Math.ceil(r.height * canvas.height)
-              );
-            }
-
-            const pngBlob = await new Promise<Blob | null>((resolve) =>
-              canvas.toBlob((b) => resolve(b), 'image/png')
-            );
-            if (pngBlob) {
-              const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
-              rasterizedPages.set(pageIdx, {
-                pngBytes,
-                width: baseVp.width,
-                height: baseVp.height,
-              });
-            }
-          } catch {
-            // Fall back to opaque pdf-lib overlay for this page if canvas rasterization fails
-          }
-        }
-      }
-
-      const nextBytes = await applyRedactionsToPdf(raw, redactions, rasterizedPages);
+      const { nextBytes, byPage } = await renderRedactions(raw, redactions, pdfDoc);
       const remainingAnns = recordRef.current.annotations.filter((a) => a.type !== 'redact');
       for (const pageIdx of byPage.keys()) {
         textCacheRef.current.delete(pageIdx);

@@ -31,3 +31,9 @@ Forma Slides is a 16:9 presentation editor for `.pptx` and `.odp` decks with nat
 ## Creating Starter Decks via MCP
 
 AI coding assistants using `mcp/forma-mcp` can generate structured `.pptx` decks (`title`, `subtitle`, `bullets`, `notes`, and `light` / `dark` / `ocean` themes) using `forma_create_slides` and open them directly in **Forma Slides**.
+
+## Reconnecting a diagram
+
+Select an image and choose a board from **Relink selected image**. The board must be available in the current workspace. Choose **Static image** to disconnect it. Refresh updates the picture in place and leaves its position, size and speaker notes intact.
+
+PPTX keeps a Forma reference in the picture description. An editor that replaces the picture description can break the reference. PDF and ODP exports show a warning naming diagrams that become snapshots.
