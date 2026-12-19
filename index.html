@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forma Office — Eight local-first apps for Mac</title>
+<meta name="description" content="Write, calculate, present, annotate and search your own files. Eight free, open-source apps for Apple Silicon Macs.">
+<meta property="og:image" content="https://mihird94.github.io/forma-office/assets/screenshots/forma-sheets.png">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="demo.js"></script>
+</head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" alt="" width="35">Forma</a>
+<nav><a href="#suite">Apps</a><a href="https://github.com/mihird94/forma-office/tree/main/docs/guides">Guides</a><a href="https://github.com/mihird94/forma-office">GitHub ↗</a></nav>
+<a class="btn small" href="#download">Get Forma</a></header>
+<main>
+<section class="hero">
+<div class="intro">
+<p class="label">Forma Office &nbsp; / &nbsp; macOS</p>
+<h1>Eight apps.<br>Your files.<br><em>Your Mac.</em></h1>
+<p>Write a report, run a notebook, or find a line buried in a scanned PDF. Work directly with files on your Mac, without an account.</p>
+<a class="btn" href="#download"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Download for Mac</a>
+<small>Free · Apple Silicon · macOS 13+</small>
+</div>
+<div class="scene">
+<div class="demo">
+<label><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input type="search" aria-label="Search sample files" placeholder="Search sample files" value="coast" maxlength="60" autocomplete="off" spellcheck="false"></label>
+<div id="matches" aria-live="polite"></div>
+<div class="bar">Interactive demo <span>Sample files only</span></div>
+</div>
+<div class="dock" aria-label="Explore Forma apps"></div>
+</div>
+</section>
+<section id="suite">
+<p class="label">Explore the suite</p>
+<h2>From first draft to final slide.</h2>
+<div class="showcase">
+<div id="apps"></div>
+<div class="preview">
+<div id="visual"></div>
+<div class="caption"><div><h3 id="name"></h3><p id="copy"></p></div><a id="guide">Read guide ↗</a></div>
+</div></div>
+</section>
+<section id="download">
+<div><p class="label">Forma Office · v1.1.0</p><h2>Get Forma for Mac.</h2>
+<p>Free and open source under the MIT license. Preview build.<br>Requires an Apple Silicon Mac with macOS 13 or later.</p>
+<p><strong>Before you download</strong><br>These apps are ad-hoc signed and haven’t been notarized by Apple. macOS may block each app on first open. Only proceed if you trust the source. <a href="https://support.apple.com/en-us/102445">Apple’s safety guide ↗</a></p>
+<a class="btn" href="https://github.com/mihird94/forma-office/releases/download/v1.1.0/Forma-1.1.0-arm64.dmg">Download DMG ↓</a>
+<p class="links"><a href="https://github.com/mihird94/forma-office/releases/download/v1.1.0/Forma-1.1.0-arm64.dmg.sha256">SHA-256 checksum</a> · <a href="https://github.com/mihird94/forma-office/releases/tag/v1.1.0">Release notes</a></p>
+</div>
+<div class="faq">
+<details open><summary>How do I install Forma?</summary><p>Save your work and quit older copies. Open the disk image, drag the eight apps to Applications, then eject the image. Launch each app from Applications. You can also <a href="https://github.com/mihird94/forma-office#requirements--quick-start">build from source</a>.</p></details>
+<details><summary>How does search work?</summary><p>Open Forma Search, review your indexed folders and sync them from the menu bar. Defaults include Desktop, Documents and Downloads. Press Control–Space to find matches in the local index. AI models and automatic background indexing are optional and require separate setup.</p></details>
+<details><summary>Which files can I open?</summary><p>Work with DOCX, XLSX, PPTX, PDF, Markdown and Jupyter notebooks, among others. Complex formatting and advanced features can change on export. Keep originals when testing compatibility.</p></details>
+<details><summary>Do I need anything else?</summary><p>Editors and keyword search work without a subscription or cloud account. Running Python cells requires a local Python environment. Only run trusted notebooks.</p></details>
+</div>
+</section></main>
+<footer>© 2026 Mihir Deshpande <a href="https://github.com/mihird94/forma-office/issues">Report an issue ↗</a></footer>
+</body></html>
