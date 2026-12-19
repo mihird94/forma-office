@@ -1,8 +1,10 @@
 # Forma Office
 
-An open-format, local-first office, scientific notebook, whiteboard, and multimodal AI search suite compiled into **eight lightweight native macOS (`arm64`) applications** (~8.7 MB per suite app, 1.8 MB menu bar launcher — zero Electron).
+[Visit the website](https://mihird94.github.io/forma-office/) · [Download for Mac](https://github.com/mihird94/forma-office/releases/tag/v1.1.0) · [User guides](docs/guides/README.md)
 
-Forma keeps your documents strictly on your Mac in standard open formats (`.xlsx`, `.docx`, `.pptx`, `.pdf`, `.ipynb`, `.md`, `.fcanvas`/`.excalidraw`, `.fphoto`) and pairs them with a self-contained **EmbeddingGemma 2 (Text + Vision)** + **`jina-reranker-v1-turbo-en` cross-encoder** search engine, global **`⌃Space`** Spotlight launcher, and a **10-tool MCP server** so AI coding assistants can search, read, and create real files directly inside your watched folders.
+Eight free, open-source apps for writing, spreadsheets, presentations, PDFs, notebooks, diagrams, photos and local search. Work directly with files on your Apple Silicon Mac.
+
+**macOS 13 or later.** The disk image contains ad-hoc signed apps without Apple notarization. macOS may block first launch. Read the [installation notes](docs/mac-install.txt) before downloading. AI models and background indexing are optional.
 
 <table align="center">
   <tr>

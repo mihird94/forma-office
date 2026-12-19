@@ -31,3 +31,8 @@ Use the checkout containing this skill as the repository root. See [README.md](.
 - When rollback matters, retain the previous known-good apps and indexer before deployment. The installer stages and verifies app bundles before replacement and attempts to restore them on installation failure. After success it places previous apps in `macos/build/previous-apps`, which the next build clears. Keep any rollback copy needed across builds outside that directory. Preserve user documents and the search database during recovery.
 
 Report the candidate revision, which steps succeeded (source push, build, install, or relaunch), the smoke test result, and any failed or unverified checks. Use these observations to distinguish a deployed build from an app or service still running an older process.
+
+## Preview packaging and Pages
+
+- Run `npm run build:dmg` on macOS for a staged Apple Silicon disk image and checksum in `macos/build`. The staging build clears that directory without replacing installed apps. Keep rollback copies elsewhere. Verify the mounted apps and the Applications shortcut before release. Ad-hoc builds must be clearly labeled as unnotarized previews.
+- Run `npm run build:site` after packaging. It generates static files in `macos/build/pages` using the package version and the screenshots and icons from docs. Preview over HTTP. GitHub Pages serves only the generated files from the root of the gh-pages branch. Verify that the matching DMG and checksum are available on the corresponding release before promoting the site.

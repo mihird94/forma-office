@@ -1,0 +1,26 @@
+Forma Office for Apple Silicon • macOS 13 or later
+
+Save your work and quit any previous Forma apps before upgrading.
+Drag the eight Forma apps onto the Applications shortcut. Eject the disk
+image and open the app you want from Applications.
+
+These apps are ad-hoc signed. Apple has not verified the developer or
+notarized this release. macOS may block each app on first launch.
+Only proceed if you trust the source. See Apple's instructions at
+https://support.apple.com/en-us/102445
+Compare the download with the SHA-256 file on the GitHub release.
+Never disable Gatekeeper. Stop if macOS flags malware or damage.
+
+Open Forma Search and use its menu to sync indexed folders. Review the
+folders first (defaults include Desktop, Documents and Downloads).
+Control-Space opens Search if the shortcut is available. Keyword search
+works without downloading AI models. Lab needs a local Python environment
+to run Python cells. Only run notebooks you trust.
+
+Extras contains the optional indexer and scripts for advanced users.
+Dragging apps does not install background agents, change file defaults
+explicitly, or install AI models. For optional setup and app guides see
+https://github.com/mihird94/forma-office
+
+Remove the copied apps by quitting them and moving them to Trash.
+This leaves your documents and local index in place.

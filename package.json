@@ -1,13 +1,15 @@
 {
   "name": "forma-office",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:photo": "node scripts/build-photo.mjs",
     "build:mac": "bash scripts/build-macos-apps.sh",
+    "build:dmg": "bash scripts/build-macos-apps.sh --stage-only && bash scripts/package-mac.sh",
+    "build:site": "node scripts/build-site.mjs",
     "setup:embed": "bash scripts/setup-embedded-models.sh",
     "mac:set-defaults": "swift scripts/set-default-apps.swift",
     "mac:install-indexer": "bash scripts/install-indexer-agent.sh",

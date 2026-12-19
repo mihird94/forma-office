@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 760" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="air" x2="0" y2="1"><stop stop-color="#85b9ce"/><stop offset=".45" stop-color="#ffe1ae"/><stop offset="1" stop-color="#fd9163"/></linearGradient>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#ffda9b"/><stop offset=".38" stop-color="#64bcb8"/><stop offset="1" stop-color="#1a6a75"/></linearGradient>
+<filter id="grain"><feTurbulence baseFrequency=".62" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<path fill="url(#air)" d="M0 0H900V760H0z"/><circle fill="#fff6cd" cx="711" cy="176" r="94"/>
+<path fill="#f49c70" d="M0 215L153 115 188 127 245 101 420 243 620 275 900 212V450H0"/>
+<path fill="#be6e58" d="M0 162L114 211 213 186 403 287 507 303 900 235V420H0"/>
+<path fill="#4e7981" d="M900 166L793 257 709 272 627 332 305 393H900"/>
+<path fill="url(#sea)" d="M0 375H900V760H0z"/>
+<path fill="#296a70" d="M0 224L86 267 181 286 331 394 473 414 0 439"/>
+<path fill="#ffe0a2" d="M900 421Q243 529 665 550T611 760H900"/>
+<path fill="#11847d" d="M900 325L820 389 710 413 649 459 787 462 592 539Q844 510 900 660"/>
+<path fill="#135558" d="M0 358L165 438 223 519 370 537 463 608 0 670"/>
+<path fill="#0a3e42" d="M0 470L151 563 300 600 523 760H0M900 433L823 499 779 581 507 760H900"/>
+<path filter="url(#grain)" opacity=".14" d="M0 0H900V760H0z"/>
+</svg>
