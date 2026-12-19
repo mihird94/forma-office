@@ -87,3 +87,15 @@ label{padding:10px 13px}
 #visual div img{width:80px}
 footer{font-size:12px}
 }
+.notice{border-left:4px solid #b44b23;background:#ffede0;color:#602b15;padding:14px 18px;font-size:16px;max-width:410px;border-radius:0 10px 10px 0}
+.notice a{font-weight:600}
+code{overflow-wrap:anywhere;font-size:.91em}
+.paper{max-width:820px;margin:auto;padding:60px 0}
+.paper h1{font-size:clamp(50px,7vw,88px)}
+.paper h2{font-size:clamp(32px,4vw,45px);margin:44px 0 20px}
+.paper .notice{max-width:none}
+.paper li{margin-bottom:14px}
+.paper section{padding-top:10px}
+.paper details p{margin-top:0}
+@media(max-width:860px){.notice{margin:auto;text-align:left}}
+@media(max-width:560px){.small{font-size:13px;padding:9px 12px}.brand{font-size:24px}.brand img{width:30px}nav{margin-right:9px}}
