@@ -22,6 +22,14 @@ for (const page of ['index.html','privacy.html']) {
 console.log('Safety notices, public report, private reporting and download hold verified.')
 const home = new JSDOM(readFileSync(outPath('index.html'),'utf8')).window.document
 function outPath(name) { return 'macos/build/pages/' + name }
+for (const section of ['.intro','#source']) assert(home.querySelector(section+' a[href="#safety-note"]'))
+const footnote = home.getElementById('safety-note')
+assert.match(footnote.textContent,/alert remains unresolved/)
+assert(footnote.querySelector('a[href="privacy.html#status"]'))
+for (const file of ['README.md','docs/source-2026-12-19.md']) {
+  const text = readFileSync(file,'utf8')
+  assert.match(text,/### Safety note[\s\S]*alert remains unresolved[\s\S]*privacy.html#status/)
+}
 const source = 'https://github.com/mihird94/forma-office/releases/tag/source-2026-12-19'
 assert(home.querySelector('a[href="'+source+'"]'))
 assert.match(home.querySelector('.intro').textContent,/source only/i)

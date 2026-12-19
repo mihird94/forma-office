@@ -34,7 +34,7 @@
 <h1>Eight apps.<br>Your files.<br><em>Your Mac.</em></h1>
 <p>A free, open-source office suite for Apple Silicon. Search a scanned PDF, explore a Python notebook or take a diagram from Canvas to Slides.</p>
 <div class="actions"><a class="btn" href="https://github.com/mihird94/forma-office">View source ↗</a><a href="#suite">Explore apps ↓</a></div>
-<div class="notice"><strong>Source only.</strong> Do not install or run the withdrawn 1.1.0 preview. <a href="privacy.html#status">Why we withdrew it</a></div>
+<small>Source only · <a href="#safety-note">Installer safety note</a></small>
 </div>
 <div class="scene">
 <div class="demo">
@@ -60,15 +60,19 @@
 <div><p class="label">Developer preview · MIT license</p><h2>Explore the code.</h2>
 <p>I’m Mihir Deshpande. I built Forma as a hobby project with AI coding tools. The Mac apps pair Swift with a TypeScript editor workspace. I’d love feedback on file compatibility, local search and privacy.</p>
 <a class="btn" href="https://github.com/mihird94/forma-office/releases/tag/source-2026-12-19">Source release ↗</a>
-<p class="links"><a href="https://github.com/mihird94/forma-office/blob/main/docs/source-preview.md">Build guide</a> · <a href="https://github.com/mihird94/forma-office/issues">Give feedback</a></p>
+<p class="links"><a href="https://github.com/mihird94/forma-office/blob/main/docs/source-preview.md">Build guide</a> · <a href="#safety-note">Safety note</a> · <a href="https://github.com/mihird94/forma-office/issues">Give feedback</a></p>
 </div>
 <div class="faq">
-<h3>Why source only?</h3>
-<p>Microsoft flagged the 1.1.0 disk image on <a href="https://www.virustotal.com/gui/file/16ddc15c6382128d7e2e70f314a5249865dbab19232c3424935fa9afed8320be">VirusTotal</a>. The result is unresolved. This snapshot shares that app code. Building it yourself doesn’t settle the alert. <a href="privacy.html#status">Read the safety notice</a>.</p>
+<h3>About the developer preview</h3>
 <details open><summary>What stays on my Mac?</summary><p>The editors keep local workspace copies. Changes can enter a local search index after 15 seconds idle, even without the optional background watcher. <a href="privacy.html">Read the privacy and safety guide</a>.</p></details>
 <details><summary>Can I try the site without installing?</summary><p>Yes. The search demo above filters invented sample data in this page. It doesn’t read your Mac’s files.</p></details>
 <details><summary>How can I report a concern?</summary><p>Use <a href="https://github.com/mihird94/forma-office/security/advisories/new">GitHub’s private report form</a>. Leave out personal files and raw logs.</p></details>
 </div>
-</section></main>
+</section>
+<aside class="notice" id="safety-note" aria-labelledby="safety-title">
+<strong id="safety-title">Safety note</strong>
+Of 59 vendors on <a href="https://www.virustotal.com/gui/file/16ddc15c6382128d7e2e70f314a5249865dbab19232c3424935fa9afed8320be">VirusTotal</a>, only Microsoft flagged the original Forma 1.1.0 installer. A local ClamAV scan reported no detections, and all 773 files inside the disk image matched a rebuild from source. The alert remains unresolved. Do not install or run the withdrawn preview. The source-only release contains the same app code. <a href="privacy.html#status">Full details →</a>
+</aside>
+</main>
 <footer>© 2026 Mihir Deshpande <a href="privacy.html">Privacy &amp; safety →</a></footer>
 </body></html>

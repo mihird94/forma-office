@@ -1,13 +1,10 @@
 # Forma Office
 
-**Source-only developer preview** · [Interactive demo](https://mihird94.github.io/forma-office/) · [Source release](https://github.com/mihird94/forma-office/releases/tag/source-2026-12-19) · [Build guide](docs/source-preview.md) · [Privacy and safety](https://mihird94.github.io/forma-office/privacy.html)
+**Source-only developer preview** · [Installer safety note](#safety-note) · [Interactive demo](https://mihird94.github.io/forma-office/) · [Source release](https://github.com/mihird94/forma-office/releases/tag/source-2026-12-19) · [Build guide](docs/source-preview.md) · [Privacy and safety](https://mihird94.github.io/forma-office/privacy.html)
 
 Forma brings eight local-first apps to Apple Silicon Macs. Write a report, analyze numbers, run a notebook, edit a photo or search inside scanned PDFs. The suite uses Swift, WebKit and TypeScript.
 
 I’m Mihir Deshpande. I built Forma with AI coding tools as a free, MIT-licensed hobby project. I’d welcome [feedback](https://github.com/mihird94/forma-office/issues) on document compatibility, search and privacy. You can try the [sample search](https://mihird94.github.io/forma-office/) without installing anything.
-
-> [!WARNING]
-> **Do not install or run the withdrawn 1.1.0 preview.** Microsoft flagged its [disk image on VirusTotal](https://www.virustotal.com/gui/file/16ddc15c6382128d7e2e70f314a5249865dbab19232c3424935fa9afed8320be). This source snapshot shares the same app code. The detection remains unresolved. [Review the evidence](docs/privacy-review.md) or [report concerns privately](SECURITY.md).
 
 <table align="center">
   <tr>
@@ -225,3 +222,9 @@ node scripts/benchmark-forma-mcp.mjs # Live persistent MCP worker latency & cach
 - `mcp/forma-mcp/` — 10-tool stdio MCP server (`index.mjs`), persistent NDJSON worker client (`indexerWorker.mjs`), and declarative `.fcanvas`/`.xlsx`/`.pptx`/`.docx` creators
 - `scripts/` — macOS app builder/installer (`build-macos-apps.sh`), model stager (`setup-embedded-models.sh`), LaunchAgent installers, and E2E verification harnesses
 - `docs/assets/` — Native macOS app icons and interface screenshots referenced in this README
+
+---
+
+### Safety note
+
+Of 59 vendors on VirusTotal, only Microsoft flagged the original Forma 1.1.0 installer. A local ClamAV scan reported no detections, and all 773 files inside the disk image matched a rebuild from source. The alert remains unresolved. Do not install or run the withdrawn preview. The source-only release contains the same app code. [Full details](https://mihird94.github.io/forma-office/privacy.html#status) · [VirusTotal report](https://www.virustotal.com/gui/file/16ddc15c6382128d7e2e70f314a5249865dbab19232c3424935fa9afed8320be)
