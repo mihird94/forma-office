@@ -4,7 +4,15 @@
 
 Mihir Deshpande’s free hobby project uses AI-assisted development. This is a first-party, AI-assisted review of the public [v1.1.0 source](https://github.com/mihird94/forma-office/tree/v1.1.0), release packaging and selected functional tests. It is not independent assurance. It did not include a penetration test, exhaustive dependency review, independent malware investigation, or packet capture of every execution path.
 
-## Decisions for testers
+## Distribution status and evidence
+
+The [VirusTotal report](https://www.virustotal.com/gui/file/16ddc15c6382128d7e2e70f314a5249865dbab19232c3424935fa9afed8320be) recorded one detection out of 59 vendors on 2026-12-19 UTC. Microsoft reported `Trojan:Script/Wacatac.B!ml`. This is an unresolved detection on the complete disk image. It does not identify which component was responsible or establish infection on a particular Mac.
+
+The affected file is `Forma-1.1.0-arm64.dmg` (32,178,839 bytes), SHA-256 `16ddc15c6382128d7e2e70f314a5249865dbab19232c3424935fa9afed8320be`. The release was moved to draft, the public download URL returned HTTP 404, and the source tag remains public. The Microsoft developer submission route required authentication. No direct Microsoft submission was made.
+
+A first-party test pass cannot clear an antivirus detection. The [Mac build workflow](../.github/workflows/mac-preview.yml) builds the selected revision, verifies packaging and requests provenance for that build’s digest. It does not publish the disk image or validate the withdrawn DMG. See the [future testing plan](preview-testing.md).
+
+## Future tester guidance after clearance
 
 Use invented data first. Keep an original copy outside Forma. Choose a dedicated test folder, review **Indexed Folders** before syncing, and avoid granting extra access when macOS prompts. Skip optional agents, AI and MCP during a first test. An app’s ability to access files depends on your account and macOS permissions. Ad-hoc signing does not verify publisher identity. If you are uncomfortable with a macOS warning, stop. Never turn off Gatekeeper.
 
