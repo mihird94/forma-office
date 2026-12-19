@@ -101,7 +101,9 @@ code{overflow-wrap:anywhere;font-size:.91em}
 @media(max-width:560px){.small{font-size:13px;padding:9px 12px}.brand{font-size:24px}.brand img{width:30px}nav{margin-right:9px}}
 
 .actions{display:flex;align-items:center;gap:20px;font-weight:600;font-size:15px;flex-wrap:wrap}
-.intro .notice{margin-top:19px;font-size:14px;padding:10px 14px}
+#safety-note{max-width:none;border:0;border-top:1px solid var(--line);background:none;border-radius:0;padding:24px 0;font-size:14px;line-height:1.65;color:var(--muted);scroll-margin-top:24px}
+#safety-title{display:block;color:#602b15;margin-bottom:4px}
+#source .links{white-space:normal;line-height:1.9}
 #source .links{margin-top:18px}
 @media(max-width:860px){.actions{justify-content:center}.intro .actions .btn{margin:0}}
 @media(max-width:400px){.actions{gap:12px;font-size:14px}.actions .btn{padding:13px 16px}}
