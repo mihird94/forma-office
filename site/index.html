@@ -4,24 +4,37 @@
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Forma Office — Eight local-first apps for Mac</title>
-<meta name="description" content="Write, calculate, present, annotate and search your own files. Eight free, open-source apps for Apple Silicon Macs.">
-<meta property="og:image" content="https://mihird94.github.io/forma-office/assets/screenshots/forma-sheets.png">
+<title>Forma Office — Eight open-source apps for Mac</title>
+<meta name="description" content="Explore eight local-first Mac apps built in Swift and TypeScript. Try the sample search and review the source on GitHub. No installer is available.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mihird94.github.io/forma-office/">
+<meta property="og:title" content="Forma Office — Eight open-source apps for Mac">
+<meta property="og:description" content="A free, AI-assisted hobby project built with Swift and TypeScript. Explore the sample workspace and source code.">
+<meta property="og:image" content="https://mihird94.github.io/forma-office/forma-source.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Forma Office’s eight app icons and a sample search for coastal field notes. Source-only preview for Mac.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Forma Office — Eight open-source apps for Mac">
+<meta name="twitter:description" content="Try the sample search, browse the code and help review a local-first Mac office suite. Source only.">
+<meta name="twitter:image" content="https://mihird94.github.io/forma-office/forma-source.png">
+<meta name="twitter:image:alt" content="Forma Office’s eight app icons and a sample search for coastal field notes. Source-only preview for Mac.">
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="style.css">
 <script defer src="demo.js"></script>
 </head>
 <body>
 <header><a class="brand" href="./"><img src="mark.svg" alt="" width="35">Forma</a>
-<nav><a href="#suite">Apps</a><a href="privacy.html">Privacy</a><a href="https://github.com/mihird94/forma-office/tree/main/docs/guides">Guides</a><a href="https://github.com/mihird94/forma-office">GitHub ↗</a></nav>
-<a class="btn small" href="#download">Safety update</a></header>
+<nav><a href="#suite">Apps</a><a href="privacy.html">Privacy</a><a href="https://github.com/mihird94/forma-office/tree/main/docs/guides">Guides</a><a href="#source">Source release</a></nav>
+<a class="btn small" href="https://github.com/mihird94/forma-office">GitHub ↗</a></header>
 <main>
 <section class="hero">
 <div class="intro">
-<p class="label">Forma Office &nbsp; / &nbsp; macOS</p>
+<p class="label">Forma Office &nbsp; / &nbsp; Source only</p>
 <h1>Eight apps.<br>Your files.<br><em>Your Mac.</em></h1>
-<p>Write a report, run a notebook, or find a line buried in a scanned PDF. Work directly with files on your Mac, without an account.</p>
-<div class="notice"><strong>Downloads paused</strong><br>Microsoft flagged the 1.1.0 disk image on VirusTotal. Please don’t install or run it while the result is unresolved. <a href="#download">See the report ↓</a></div>
+<p>A free, open-source office suite for Apple Silicon. Search a scanned PDF, explore a Python notebook or take a diagram from Canvas to Slides.</p>
+<div class="actions"><a class="btn" href="https://github.com/mihird94/forma-office">View source ↗</a><a href="#suite">Explore apps ↓</a></div>
+<div class="notice"><strong>Source only.</strong> Do not install or run the withdrawn 1.1.0 preview. <a href="privacy.html#status">Why we withdrew it</a></div>
 </div>
 <div class="scene">
 <div class="demo">
@@ -43,14 +56,15 @@
 <div class="caption"><div><h3 id="name"></h3><p id="copy"></p></div><a id="guide">Read guide ↗</a></div>
 </div></div>
 </section>
-<section id="download">
-<div><p class="label">Safety update · v1.1.0</p><h2>Download on hold.</h2>
-<p>Microsoft reported <code>Trojan:Script/Wacatac.B!ml</code> for the public Mac disk image. We withdrew the GitHub download while we investigate whether this is a false positive. Please do not install or run this preview. If you already opened it, quit the apps and follow the <a href="privacy.html#status">safety guidance</a>.</p>
-<a class="btn" href="https://www.virustotal.com/gui/file/16ddc15c6382128d7e2e70f314a5249865dbab19232c3424935fa9afed8320be">View VirusTotal report ↗</a>
+<section id="source"><span hidden id="download"></span>
+<div><p class="label">Developer preview · MIT license</p><h2>Explore the code.</h2>
+<p>I’m Mihir Deshpande. I built Forma as a hobby project with AI coding tools. The Mac apps pair Swift with a TypeScript editor workspace. I’d love feedback on file compatibility, local search and privacy.</p>
+<a class="btn" href="https://github.com/mihird94/forma-office/releases/tag/source-2026-12-19">Source release ↗</a>
+<p class="links"><a href="https://github.com/mihird94/forma-office/blob/main/docs/source-preview.md">Build guide</a> · <a href="https://github.com/mihird94/forma-office/issues">Give feedback</a></p>
 </div>
 <div class="faq">
-<h3>About Forma</h3>
-<p>Forma is a free, open-source hobby project by Mihir Deshpande, built with AI coding tools. The preview is ad-hoc signed. Apple hasn’t verified the developer or notarized the apps.</p>
+<h3>Why source only?</h3>
+<p>Microsoft flagged the 1.1.0 disk image on <a href="https://www.virustotal.com/gui/file/16ddc15c6382128d7e2e70f314a5249865dbab19232c3424935fa9afed8320be">VirusTotal</a>. The result is unresolved. This snapshot shares that app code. Building it yourself doesn’t settle the alert. <a href="privacy.html#status">Read the safety notice</a>.</p>
 <details open><summary>What stays on my Mac?</summary><p>The editors keep local workspace copies. Changes can enter a local search index after 15 seconds idle, even without the optional background watcher. <a href="privacy.html">Read the privacy and safety guide</a>.</p></details>
 <details><summary>Can I try the site without installing?</summary><p>Yes. The search demo above filters invented sample data in this page. It doesn’t read your Mac’s files.</p></details>
 <details><summary>How can I report a concern?</summary><p>Use <a href="https://github.com/mihird94/forma-office/security/advisories/new">GitHub’s private report form</a>. Leave out personal files and raw logs.</p></details>

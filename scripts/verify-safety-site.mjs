@@ -20,3 +20,14 @@ for (const page of ['index.html','privacy.html']) {
   }
 }
 console.log('Safety notices, public report, private reporting and download hold verified.')
+const home = new JSDOM(readFileSync(outPath('index.html'),'utf8')).window.document
+function outPath(name) { return 'macos/build/pages/' + name }
+const source = 'https://github.com/mihird94/forma-office/releases/tag/source-2026-12-19'
+assert(home.querySelector('a[href="'+source+'"]'))
+assert.match(home.querySelector('.intro').textContent,/source only/i)
+for (const attr of ['property="og:image"', 'name="twitter:image"']) {
+  assert.equal(home.querySelector('meta['+attr+']').content, new URL('forma-source.png',base).href)
+}
+const card = readFileSync(outPath('forma-source.png'))
+assert.equal(card.readUInt32BE(16),1200)
+assert.equal(card.readUInt32BE(20),630)

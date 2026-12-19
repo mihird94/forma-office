@@ -1,12 +1,13 @@
 # Forma Office
 
-[Visit the website](https://mihird94.github.io/forma-office/) · [Privacy and safety](https://mihird94.github.io/forma-office/privacy.html) · [User guides](docs/guides/README.md)
+**Source-only developer preview** · [Interactive demo](https://mihird94.github.io/forma-office/) · [Source release](https://github.com/mihird94/forma-office/releases/tag/source-2026-12-19) · [Build guide](docs/source-preview.md) · [Privacy and safety](https://mihird94.github.io/forma-office/privacy.html)
 
-Eight free, open-source apps for writing, spreadsheets, presentations, PDFs, notebooks, diagrams, photos and local search. Work directly with files on your Apple Silicon Mac.
+Forma brings eight local-first apps to Apple Silicon Macs. Write a report, analyze numbers, run a notebook, edit a photo or search inside scanned PDFs. The suite uses Swift, WebKit and TypeScript.
 
-> **Do not install or run the 1.1.0 Mac preview.** Microsoft flagged the [public DMG on VirusTotal](https://www.virustotal.com/gui/file/16ddc15c6382128d7e2e70f314a5249865dbab19232c3424935fa9afed8320be) as `Trojan:Script/Wacatac.B!ml`. The detection is unresolved. Distribution through the website is paused. The apps are ad-hoc signed without Apple notarization. [Report concerns privately](SECURITY.md).
+I’m Mihir Deshpande. I built Forma with AI coding tools as a free, MIT-licensed hobby project. I’d welcome [feedback](https://github.com/mihird94/forma-office/issues) on document compatibility, search and privacy. You can try the [sample search](https://mihird94.github.io/forma-office/) without installing anything.
 
-Forma is an AI-assisted hobby project by Mihir Deshpande. [Review scope and findings](docs/privacy-review.md).
+> [!WARNING]
+> **Do not install or run the withdrawn 1.1.0 preview.** Microsoft flagged its [disk image on VirusTotal](https://www.virustotal.com/gui/file/16ddc15c6382128d7e2e70f314a5249865dbab19232c3424935fa9afed8320be). This source snapshot shares the same app code. The detection remains unresolved. [Review the evidence](docs/privacy-review.md) or [report concerns privately](SECURITY.md).
 
 <table align="center">
   <tr>
@@ -121,7 +122,7 @@ Open a travelogue or another illustrated document in the Mac app. Choose **Align
 
 ## Forma Photo
 
-Open **Forma Photo** from the browser Start Hub or build its standalone Mac app with `npm run build:photo` and launch `macos/build/Forma Photo.app`. The full suite installer includes Photo. In Cairn Clips, select an image and click **Edit in Forma** to open it in its own window.
+**Forma Photo** has its own native host and web interface. In Cairn Clips, select an image and click **Edit in Forma** to open it in its own window.
 
 Use **Save project** (`⌘S`) to keep editable text, shapes, brush strokes, Develop recipes, filters, and preserved original bytes in a compact ZIP **`.fphoto`** archive (older JSON `.fphoto` files still open cleanly). **Copy PNG** (`⌘⇧C`) copies the visible composition at document resolution for pasting directly into Forma Docs or Forma Slides. Use **Compose** (`⌘1`) and the Layer menu for ordering, opacity, merging and composition modes. The editor ships with a local copy of [miniPaint](https://github.com/viliusle/miniPaint).
 
@@ -199,45 +200,15 @@ See [mcp/forma-mcp/README.md](mcp/forma-mcp/README.md) for JSON client configs, 
 
 ## Requirements & Quick Start
 
-- **Platform:** Apple Silicon Mac (`arm64`), macOS 13.0+
-- **Build Tools:** Xcode 26 or newer with macOS 26 SDK (`swiftc`, `clang`, `codesign`), Node.js 20+ (`npm`)
-- **Optional (for local multimodal AI embeddings):** `brew install llama.cpp` (only needed to stage `llama-server` via `npm run setup:embed`; all 7 apps and fast FTS5 lexical search work out of the box without it)
+Start with the [source review and build guide](docs/source-preview.md). It covers the architecture, tests and a staging build that leaves installed apps untouched. Building requires an Apple Silicon Mac, a macOS 26 SDK or newer and Node.js 24. The app deployment target is macOS 13.
 
-```bash
-# 1. Install JS dependencies
-npm ci
-
-# 2. (Optional, recommended) Stage self-contained llama-server + EmbeddingGemma 2 & jina-reranker models (~867 MB)
-npm run setup:embed
-
-# 3. Build web bundle, compile arm64 Swift apps & forma-indexer, ad-hoc sign & install to /Applications/
-npm run build:mac
-
-# 4. Install background FSEvents indexer & daily 02:00 reconcile LaunchAgents
-npm run mac:install-indexer
-
-# 5. Install & start Forma Search menu bar launcher (press ⌃Space from anywhere)
-npm run mac:install-search
-
-# 6. (Optional) Register Forma apps as macOS file handlers
-npm run mac:set-defaults
-```
-
-For web-only local development (`http://localhost:5173`):
-
-```bash
-npm run dev
-```
-
-*(Note: Apps built from source are ad-hoc signed locally (`codesign --sign -`). If you later distribute `.dmg`/`.app` archives to other Macs without building locally, Apple Developer ID signing and notarization will be needed.)*
-
----
+**No installer is published.** Background indexing, model downloads and file associations are separate setup steps. Avoid enabling them while the review is open.
 
 ## Verification & Tests
 
 ```bash
 npx tsc -b                          # Strict TypeScript check
-npm test -- --run                   # Vitest unit & format round-trip suite (27 suites / 120 tests)
+npm test -- --run                   # Vitest unit & format round-trip suite (29 suites / 129 tests)
 node scripts/verify-indexer.mjs     # E2E indexer, OCR/vision retrieval, and 10-tool MCP verification
 node scripts/verify-index-watcher.mjs # E2E FSEvents watcher & LaunchAgent resilience tests
 node scripts/verify-lab-kernel.mjs  # Native Swift Python kernel lifecycle & interrupt tests
